@@ -1,7 +1,7 @@
 // Офлайн-кэш. Оболочка — из кэша, данные и ключи — сначала из сети (чтобы обновления доходили), без сети — из кэша.
-const VERSION = "mxa8hia8";
+const VERSION = "mxa9gd8p";
 const CACHE = "baza-" + VERSION;
-const SHELL = ["./", "index.html", "manifest.webmanifest", "icon.svg"];
+const SHELL = ["./", "index.html", "manifest.webmanifest", "icon.svg", "fonts/inter-cyr.woff2", "fonts/inter-lat.woff2", "fonts/mono-cyr.woff2", "fonts/mono-lat.woff2"];
 const FRESH = ["data.enc", "keys.json"];
 self.addEventListener("install", e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll([...SHELL, ...FRESH])).then(() => self.skipWaiting()));
