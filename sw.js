@@ -1,5 +1,5 @@
 // Офлайн-кэш. Оболочка — из кэша, данные и ключи — сначала из сети (чтобы обновления доходили), без сети — из кэша.
-const VERSION = "mxlu9fj8";
+const VERSION = "mxo3dzlt";
 const CACHE = "baza-" + VERSION;
 const SHELL = ["./", "index.html", "manifest.webmanifest", "icon.svg", "fonts/inter-cyr.woff2", "fonts/inter-lat.woff2", "fonts/mono-cyr.woff2", "fonts/mono-lat.woff2"];
 const FRESH = ["data.enc", "keys.json"];
