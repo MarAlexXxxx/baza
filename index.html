@@ -409,7 +409,7 @@ function errCount(s) {
   try { const st = JSON.parse(localStorage.getItem(s.key) || "{}"); Object.values(st.q || {}).forEach(r => { if (r && r.err) e++; }); } catch (x) {}
   return e;
 }
-const COL = { fontanka: "#E0A800", gsu: "#2F8FE8", bos: "#2F8FE8", spi: "#8A5CF0", mos: "#2F8FE8", ot: "#23A862", sosudy: "#F06A30", strop: "#F06A30", gnvp: "#E2483C", sprav: "#7A8793" };
+const COL = { fontanka: "#E0A800", gsu: "#2F8FE8", bos: "#2F8FE8", spi: "#8A5CF0", mos: "#2F8FE8", ot: "#23A862", sosudy: "#F06A30", strop: "#F06A30", gnvp: "#E2483C", pmla: "#E2483C", sprav: "#7A8793" };
 function progress(s) {
   if (!s.key || !s.total) return null;
   let m = 0;
