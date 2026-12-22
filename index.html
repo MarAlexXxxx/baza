@@ -644,7 +644,7 @@ function openSection(id, ch, sf) {
   /* каждый раз новый iframe: смена srcdoc у старого добавляет записи в историю, и «← Разделы» / «Назад» уходили в iframe */
   const old = $("#frame"); const f = document.createElement("iframe"); f.id = "frame"; f.title = "Раздел"; f.setAttribute("allow", "clipboard-write");
   f.onload = () => { if (sf) f.contentWindow.postMessage({ baza: "open", safe: sf }, "*"); else if (ch) f.contentWindow.postMessage({ baza: "open", ch }, "*"); };
-  f.srcdoc = s.html.replace(/<body([^>]*)>/i, "<body$1>" + BRIDGE.replace("/*REP*/{}", JSON.stringify(DATA.report || {})));
+  f.srcdoc = s.html.replace("/*THREE_LIB*/", () => DATA.three || "").replace(/<body([^>]*)>/i, "<body$1>" + BRIDGE.replace("/*REP*/{}", JSON.stringify(DATA.report || {})));
   old.replaceWith(f);
   $("#frameWrap").hidden = false; $("#vHub").hidden = true;
   try { history.pushState({ sec: id }, ""); } catch (e) {}
