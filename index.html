@@ -7,13 +7,13 @@
 <meta name="referrer" content="no-referrer">
 <meta name="theme-color" content="#1C2227">
 <script>try{var t=localStorage.getItem("baza-theme");if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
-<title>База знаний оператора</title>
+<title>На режиме</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="База знаний">
+<meta name="apple-mobile-web-app-title" content="На режиме">
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
 <style>
 /* Layout: одна колонка до 680px; экран входа → главная (поиск, разделы) → раздел во весь экран поверх */
@@ -228,17 +228,31 @@ table.t th { background: var(--hd); color: #fff; font-weight: 700; }
 .hubfoot .btn { flex: 1; }
 #vLogin .panel { position: relative; overflow: hidden; padding-top: 26px; }
 #vLogin .panel::before { content: ""; position: absolute; left: 0; right: 0; top: 0; height: 9px; background: repeating-linear-gradient(-45deg, #FFC400 0 12px, #1C2227 12px 24px); }
+#vLogin .ltag { margin: -6px 0 2px; font-weight: 700; font-size: 16px; }
+#vLoad { position: fixed; inset: 0; z-index: 40; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; overflow: hidden; text-align: center; padding: 16px 0 calc(16px + env(safe-area-inset-bottom, 0px)); background: radial-gradient(circle at 50% 38%, #fff, #d3dbe0 80%); color: #15191D; }
+#vLoad[hidden], #vLoad [hidden] { display: none; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) #vLoad { background: radial-gradient(circle at 50% 38%, #33404A, #171C20 75%); color: #fff; } :root:not([data-theme="light"]) #ldP { color: #FFC400; } }
+:root[data-theme="dark"] #vLoad { background: radial-gradient(circle at 50% 38%, #33404A, #171C20 75%); color: #fff; } :root[data-theme="dark"] #ldP { color: #FFC400; }
+#ldS { width: 100%; flex: 0 1 auto; min-height: 0; display: flex; justify-content: center; } #ldS svg { overflow: visible; width: min(100vw, 420px, calc(68vh * 360 / 530)); height: auto; display: block; }
+#ldM b, #ldE b { display: block; font-size: 19px; } #ldP { display: block; font-size: 22px; font-weight: 800; margin: 6px 0 12px; }
+.ldb { width: 250px; max-width: 70vw; height: 6px; border-radius: 3px; background: #8884; overflow: hidden; margin: 0 auto; } .ldb i { display: block; height: 100%; width: 0; background: #FFC400; }
+#ldE { padding: 0 24px; } #ldE p { margin: 8px 0 14px; }
 #vLogin h1 { font-weight: 900; text-transform: uppercase; letter-spacing: -.02em; }
 #vLogin .lock { background: #1C2227; } #vLogin .lock svg { stroke: #FFC400; }
 </style>
 </head>
 <body>
-<div id="vLoad" class="wrap center"><p class="muted">Загрузка…</p></div>
+<div id="vLoad" role="progressbar" aria-label="Загрузка" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+  <div id="ldS"></div>
+  <div id="ldM"><b id="ldT">Загрузка</b><span id="ldP">0 %</span><div class="ldb"><i id="ldB"></i></div></div>
+  <div id="ldE" hidden><b>Не удалось загрузить базу</b><p>Проверь интернет. Вход на этом телефоне сохранён.</p><button class="btn primary" id="ldR">Повторить</button></div>
+</div>
 
 <div id="vLogin" class="wrap center" hidden>
   <form id="fLogin" class="panel" autocomplete="on" novalidate>
     <span class="lock"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg></span>
-    <h1>База знаний оператора</h1>
+    <h1>На режиме</h1>
+    <p class="ltag">Тренажёр оператора по добыче газа</p>
     <p class="small muted">Вход по логину и паролю, которые тебе выдали. Без них материалы не открываются.</p>
     <label class="f" for="iLogin">Логин<input type="text" id="iLogin" name="username" autocomplete="username" autocapitalize="none" spellcheck="false" required></label>
     <label class="f" for="iPass">Пароль<input type="password" id="iPass" name="password" autocomplete="current-password" required></label>
@@ -253,6 +267,77 @@ table.t th { background: var(--hd); color: #fff; font-weight: 700; }
 
 <script>
 "use strict";
+/* Экран загрузки «Пуск скважины»: ПКО → СЗ → ШЗ → БЗ по ходу загрузки базы. Приводы и УДК смотрят на оператора, у ШЗ — вверх. */
+const LOADER = (() => {
+const $l = q => document.querySelector(q);
+
+const K=32,X=x=>180+K*x,Y=y=>348-K*y;let B,F;const n=v=>v.toFixed(1);
+const rc=(x,y,w,h,f,r=2)=>`<rect x="${n(X(x)-w*K/2)}" y="${n(Y(y)-h*K/2)}" width="${n(w*K)}" height="${n(h*K)}" rx="${r}" fill="${f}" stroke="#0d1b2a" stroke-opacity=".45" stroke-width=".7"/>`;
+const ci=(x,y,r,f,e='')=>`<circle cx="${n(X(x))}" cy="${n(Y(y))}" r="${n(r*K)}" fill="${f}" ${e||'stroke="#0d1b2a" stroke-opacity=".45" stroke-width=".7"'}/>`;
+// V: поток вертикально — блик поперёк трубы слева направо; H: поток горизонтально
+const box=(v,x,y,len,wid,c,r)=>v?rc(x,y,wid,len,`url(#ld${c}V)`,r):rc(x,y,len,wid,`url(#ld${c}H)`,r);
+const fl=(v,x,y,w=1.05,t=.17)=>{B+=box(v,x,y,t,w,'r',1.5);for(const k of[-.38,-.13,.13,.38])B+=v?rc(x+k*w,y,.1,t+.13,'#1d2226',.6):rc(x,y+k*w,t+.13,.1,'#1d2226',.6)};
+const at=(v,x,y,d)=>v?[x,y+d]:[x+d,y];
+const wheel=(x,y,r)=>{F+=ci(x,y,r,'none','stroke="#8f1d13" stroke-width="4"')+ci(x,y,r,'none','stroke="#e5402c" stroke-width="2.6"');for(let i=0;i<5;i++){const a=i*Math.PI*.4+.35;F+=`<line x1="${n(X(x))}" y1="${n(Y(y))}" x2="${n(X(x+Math.cos(a)*r))}" y2="${n(Y(y+Math.sin(a)*r))}" stroke="#e5402c" stroke-width="2"/>`}F+=ci(x,y,.13,'#a8281a')};
+const valve=(v,x,y,s,hyd,on)=>{B+=box(v,x,y,1.15*s,.56*s,'b');for(const k of[-1,1])fl(v,...at(v,x,y,.56*s*k),1.05*s,.16*s);B+=ci(x,y,.47*s,'url(#ldball)');
+ if(hyd){F+=ci(x,y,.6*s,'url(#ldball)')+ci(x,y,.49*s,on?'#35b56a':'#d8402f');for(let i=0;i<6;i++){const a=i*Math.PI/3;F+=ci(x+Math.cos(a)*.545*s,y+Math.sin(a)*.545*s,.04*s,'#e8edf0','')}F+=ci(x,y,.25*s,'#1d2226')+ci(x,y,.12*s,'#59636a')}
+ else{for(let i=0;i<8;i++){const a=i*Math.PI/4+.2;F+=ci(x+Math.cos(a)*.36*s,y+Math.sin(a)*.36*s,.06*s,'#1d2226','')}wheel(x,y,.66*s)}};
+// ШЗ: гидропривод и штурвал вверх
+const shz=(x,y,on)=>{B+=rc(x,y+.62,.36,.6,'url(#ldbV)',1);for(const k of[.5,.66]){B+=rc(x,y+k,.8,.13,'url(#ldrV)',1.5)}B+=box(0,x,y,.95,.46,'b');for(const k of[-1,1])fl(0,x+.46*k,y,.86,.13);B+=ci(x,y,.39,'url(#ldball)');
+ F+=rc(x,y+1.32,.78,1.0,'url(#ldbV)',3)+rc(x,y+1.32,.8,.34,on?'#35b56a':'#d8402f',1)+rc(x,y+.82,.88,.1,'#174f93',1)+rc(x,y+1.84,.88,.1,'#174f93',1)+rc(x,y+2.08,.14,.4,'#59636a',1)
+ +`<ellipse cx="${n(X(x))}" cy="${n(Y(y+2.28))}" rx="${n(.6*K)}" ry="4.6" fill="none" stroke="#8f1d13" stroke-width="4"/><ellipse cx="${n(X(x))}" cy="${n(Y(y+2.28))}" rx="${n(.6*K)}" ry="4.6" fill="none" stroke="#e5402c" stroke-width="2.6"/><path d="M${n(X(x-.58))} ${n(Y(y+2.28))}H${n(X(x+.58))}M${n(X(x-.3))} ${n(Y(y+2.28)-3.8)}L${n(X(x+.3))} ${n(Y(y+2.28)+3.8)}" stroke="#e5402c" stroke-width="1.8"/>`+rc(x,y+2.3,.22,.16,'#a8281a',1)};
+const gauge=(x,y,r,a,h=.6)=>{B+=rc(x,y+h/2,.13,h,'#e06a35',1)+rc(x,y+h*.53,h*.83,.1,'#e06a35',1);const c=y+h+r;B+=ci(x,c,r,'#fff','stroke="#8d989f" stroke-width="2"')+`<line x1="${n(X(x))}" y1="${n(Y(c))}" x2="${n(X(x+Math.sin(a)*r*.75))}" y2="${n(Y(c+Math.cos(a)*r*.75))}" stroke="#15191d" stroke-width="1.4"/>`};
+const inst=(v,x,y,s)=>{for(const k of[-.1,.1])fl(v,...at(v,x,y,k*s),1.05*s,.16*s)};
+const lab=(x,y,t,c)=>{const w=t.length*9.5+10;F+=`<rect x="${n(X(x)-w/2)}" y="${n(Y(y)-10)}" width="${w}" height="20" rx="5" fill="${c}"/><text x="${n(X(x))}" y="${n(Y(y)+4.7)}" text-anchor="middle" font-size="13" font-weight="800" fill="#fff">${t}</text>`};
+const P=[[0,-4.4],[0,6.45],[3.72,6.45],[3.72,3.8],[4.12,3.2],[5.8,3.2]],D=[0];for(let i=1;i<P.length;i++)D.push(D[i-1]+Math.hypot(P[i][0]-P[i-1][0],P[i][1]-P[i-1][1]));const LL=D[D.length-1];
+const gr=(id,a)=>['V','H'].map(k=>`<linearGradient id="ld${id+k}" x1="0" y1="0" ${k=='V'?'x2="1" y2="0"':'x2="0" y2="1"'}><stop offset="0" stop-color="${a[0]}"/><stop offset=".3" stop-color="${a[1]}"/><stop offset="1" stop-color="${a[2]}"/></linearGradient>`).join('');
+const draw=(L,p)=>{B='';F='';const o={pko:p>=.22,sz:p>=.46,shz:p>=.68,bz:p>=.88},col=k=>o[k]?'#1f8a4c':'#c0342a';
+// под землёй
+for(const[x0,x1]of[[-20,-1.05],[1.05,20]])B+=rc((x0+x1)/2,-.15,x1-x0,.26,'#8a7256',0);
+for(const[w,op]of[[2,.16],[1.24,.22],[.6,.35]])B+=`<rect x="${n(X(-w/2))}" y="${n(Y(0))}" width="${n(w*K)}" height="${n(4.4*K)}" fill="${L?'#5c6b75':'#b9c7cf'}" fill-opacity="${op}" stroke="${L?'#5c6b75':'#b9c7cf'}" stroke-opacity=".6"/>`;
+B+=rc(.42,-1,.07,1.9,'#8d989f',0)+rc(0,-2.4,.95,1.35,o.pko?'#35b56a':'#d8402f',3);
+// головки
+const big=(y,w,h)=>{B+=rc(0,y,w,h,'url(#ldbV)',2);for(let i=-3;i<=3;i++)B+=rc(i*w/7.6,y,.12,h+.14,'#1d2226',1)};
+B+=rc(0,.72,1.8,1,'url(#ldbV)');B+=box(0,-1.1,.72,.5,.36,'b');valve(0,-1.75,.72,.55);inst(0,-2.25,.72,.55);gauge(-2.25,.95,.17,-2.3,.34);B+=box(0,-2.5,.72,.26,.36,'b');
+B+=rc(0,2,1.85,1,'url(#ldbV)');for(const q of[-1,1]){B+=box(0,q*1.1,2.1,.5,.4,'b');valve(0,q*1.75,2.1,.62);inst(0,q*2.27,2.1,.62);gauge(q*2.27,2.4,.2,-2.3);valve(0,q*2.8,2.1,.62);
+ const a=q>0?40:-40;B+=`<g transform="translate(${n(X(q*.6))} ${n(Y(3.25))}) rotate(${a})"><rect x="-4" y="-20" width="8" height="20" fill="url(#ldbV)"/><rect x="-8" y="-17" width="16" height="3.4" fill="#c2281f"/><rect x="-8" y="-12.6" width="16" height="3.4" fill="#c2281f"/></g>`}
+B+=rc(0,3,1.7,.6,'url(#ldbV)')+`<path d="M${X(-.85)} ${n(Y(3.25))}L${X(-.45)} ${n(Y(3.55))}H${X(.45)}L${X(.85)} ${n(Y(3.25))}Z" fill="url(#ldbV)"/>`;big(.14,2.4,.3);big(1.36,2.3,.4);big(2.62,2.2,.34);
+// ствол и струны
+valve(1,0,4.1,1);valve(1,0,5.3,1,'sz',o.sz);valve(1,0,7.6,.95);inst(1,0,8.33,.95);gauge(0,8.5,.32,-2.3);
+valve(0,-1.3,6.45,.82);inst(0,-1.98,6.45,.82);gauge(-1.98,6.85,.27,-2.3);valve(0,-2.68,6.45,.82);B+=box(0,-3.4,6.45,.5,.44,'b');
+const g2=-2.3+2.6*Math.max(0,Math.min(1,(p-.55)/.05));valve(0,1.3,6.45,.82);inst(0,1.98,6.45,.82);gauge(1.98,6.85,.27,g2);valve(0,2.72,6.45,.82,'bz',o.bz);
+B+=box(0,3.4,6.45,.6,.5,'b');
+B+=`<path d="M${X(3.72)} ${n(Y(5.8))}V${n(Y(3.8))}Q${X(3.72)} ${n(Y(3.2))} ${X(4.12)} ${n(Y(3.2))}H${X(20)}" fill="none" stroke="#0f3d7a" stroke-width="17"/><path d="M${X(3.72)} ${n(Y(5.8))}V${n(Y(3.8))}Q${X(3.72)} ${n(Y(3.2))} ${X(4.12)} ${n(Y(3.2))}H${X(20)}" fill="none" stroke="#2f7fd6" stroke-width="14"/>`;
+B+=rc(3.72,5.95,.6,.4,'url(#ldbV)');fl(1,3.72,5.72,.92,.15);shz(4.9,3.2,o.shz);
+B+=rc(0,6.45,1.05,1.05,'url(#ldbV)');for(const q of[-1,1]){fl(1,0,6.45+q*.58,1.05,.13);fl(0,q*.58,6.45,1.05,.13)}
+F+=ci(3.72,6.45,.6,'url(#ldball)')+ci(3.72,6.45,.5,'#b5251f')+ci(3.72,6.45,.42,'#98a3aa')+ci(3.72,6.45,.2,'#1d2226');
+// газ — внутри трубы, под маховиками и приводами
+const st=[[0,0],[.22,1.35],[.46,9.15],[.55,10.95],[.6,13.08],[.88,13.08],[1,LL]];let d=LL;for(let i=1;i<st.length;i++)if(p<=st[i][0]){const a=st[i-1],b=st[i];d=a[1]+(b[1]-a[1])*(p-a[0])/(b[0]-a[0]);break}
+const pt=`M${X(0)} ${n(Y(-4.4))}V${n(Y(6.45))}H${X(3.72)}V${n(Y(3.8))}Q${X(3.72)} ${n(Y(3.2))} ${X(4.12)} ${n(Y(3.2))}H${X(5.8)}`;
+let G=`<path d="${pt}" pathLength="${LL}" fill="none" stroke="#ffc400" stroke-width="7" stroke-dasharray="${d} 99"/>`;if(p>=1)G+=`<path d="M${X(5.7)} ${n(Y(3.2))}H${X(20)}" stroke="#ffc400" stroke-width="7"/>`;if(p>=.52)G+=`<path d="M${X(0)} ${n(Y(6.45))}V${n(Y(7.05))}" stroke="#ffc400" stroke-width="7"/>`;
+lab(-1.2,5.3,'СЗ',col('sz'));lab(2.72,5.5,'БЗ',col('bz'));lab(4.9,2.3,'ШЗ',col('shz'));lab(1.75,-2.4,'ПКО',col('pko'));lab(4.0,7.5,'УДК','#5a666e');
+box0.innerHTML=`<svg viewBox="0 0 360 530" aria-hidden="true"><defs>${gr('b',['#2a74cb','#4a97ea','#144b92'])}${gr('r',['#c2281f','#ea5446','#86170f'])}<radialGradient id="ldball" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="#5aa4f0"/><stop offset=".55" stop-color="#2468bd"/><stop offset="1" stop-color="#123f7d"/></radialGradient></defs>${B}${G}${F}</svg>`;
+const s=[[.22,'клапан-отсекатель'],[.46,'стволовую'],[.68,'шлейфовую'],[.88,'боковую']].find(a=>p<a[0]);$l("#ldT").textContent=s?"Открываю "+s[1]:"Газ пошёл в шлейф";$l("#ldP").textContent=Math.round(p*100)+" %";$l("#ldB").style.width=p*100+"%";$l("#vLoad").setAttribute("aria-valuenow",Math.round(p*100));};
+let box0 = null, goal = 0, shown = 0, last = 0, drawn = -1, run = false, done = null;
+const light = () => { const t = document.documentElement.dataset.theme; return t ? t === "light" : !matchMedia("(prefers-color-scheme: dark)").matches; };
+const calm = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
+const paint = () => { if (Math.abs(shown - drawn) >= .008 || (shown === 1 && drawn !== 1)) { drawn = shown; draw(light(), shown); } };
+const end = () => { run = false; const f = done; done = null; if (f) f(); };
+function tick(ts) {
+  if (!run) return;
+  const dt = last ? Math.min(.1, (ts - last) / 1000) : 0; last = ts;
+  shown = calm() ? goal : Math.min(goal, shown + dt / 1.5); paint();
+  if (done && shown >= 1) { setTimeout(end, 250); run = false; return; }
+  requestAnimationFrame(tick);
+}
+return {
+  start() { box0 = $l("#ldS"); goal = shown = 0; last = 0; drawn = -1; done = null; $l("#ldE").hidden = true; $l("#ldM").hidden = false; draw(light(), 0); drawn = 0; run = true; requestAnimationFrame(tick); },
+  set(p) { goal = Math.max(goal, Math.min(.92, p)); },
+  finish() { goal = 1; return new Promise(r => { done = r; if (document.hidden) return end(); setTimeout(() => { if (done === r) end(); }, 3000); }); },
+  fail() { run = false; $l("#ldM").hidden = true; $l("#ldE").hidden = false; }
+};
+})();
+
 const ITER = 310000;
 const enc = new TextEncoder(), dec = new TextDecoder();
 const $ = s => document.querySelector(s);
@@ -332,8 +417,9 @@ async function kvDel(k) { try { const db = await idb(); await new Promise((res) 
 
 /* ---------- crypto ---------- */
 async function loadKeys() { const r = await fetch("keys.json", { cache: "no-cache" }); if (!r.ok) throw new Error("keys"); return r.json(); }
-async function loadData(key, onp) {
-  const r = await fetch("data.enc", { cache: "no-cache" }); if (!r.ok) throw new Error("data");
+async function loadData(key, onp, saved) {
+  // запомненный вход: база сразу из памяти телефона, новую версию проверяет checkUpd
+  const r = saved ? await caches.match("data.enc").catch(() => null) : await fetch("data.enc", { cache: "no-cache" }); if (!r || !r.ok) throw new Error("data");
   let buf;
   const total = +r.headers.get("content-length") || 0;
   if (onp && r.body && r.body.getReader) {
@@ -360,11 +446,21 @@ async function unlock(login, pass) {
 }
 
 /* ---------- boot ---------- */
+const onLoad = (got, total) => LOADER.set(got / Math.max(total || 9.6e6, got) * .92);
 async function boot() {
   const saved = await kvGet("sess");
   if (saved && saved.key) {
-    try { DATA = await loadData(saved.key); ME = saved.name; ROLE = saved.role || ""; logEvent("вход", "", "", "открыл базу (запомненный вход)"); return showHub(); }
-    catch (e) { await kvDel("sess"); }
+    LOADER.start();
+    let net = false; try { net = sessionStorage.getItem("baza-net") === "1"; sessionStorage.removeItem("baza-net"); } catch (e) {}
+    let d = null;
+    if (!net && window.caches) try { d = await loadData(saved.key, onLoad, true); } catch (e) {}
+    if (!d) try { d = await loadData(saved.key, onLoad); }
+    catch (e) {
+      if (e.name === "OperationError") { await kvDel("sess"); return showLogin("Доступ изменился. Войди ещё раз."); }   // ключ не подошёл
+      LOADER.fail(); $("#ldR").onclick = boot; return;                                                                // нет сети: вход не стираем
+    }
+    DATA = d; ME = saved.name; ROLE = saved.role || ""; await LOADER.finish();
+    logEvent("вход", "", "", "открыл базу (запомненный вход)"); return showHub();
   }
   showLogin();
 }
@@ -380,13 +476,15 @@ $("#fLogin").addEventListener("submit", async e => {
   $("#bLogin").disabled = true; $("#bLogin").textContent = "Проверяю…"; $("#eLogin").textContent = "";
   try {
     const s = await unlock(l, p);
-    $("#bLogin").textContent = "Загружаю базу…";
-    DATA = await loadData(s.key, (got, total) => { $("#bLogin").textContent = "Загружаю базу: " + (total ? Math.min(99, Math.round(got / total * 100)) + "%" : (got / 1048576).toFixed(1) + " МБ"); }); ME = s.name; ROLE = s.role;
+    LOADER.start(); $("#vLogin").hidden = true; $("#vLoad").hidden = false;
+    DATA = await loadData(s.key, onLoad); ME = s.name; ROLE = s.role;
     if ($("#iRem").checked) await kvSet("sess", { key: s.key, name: s.name, role: s.role, kv: s.kv }); else await kvDel("sess");
     logEvent("вход", "", "", "вход по паролю");
     $("#iPass").value = "";
+    await LOADER.finish();
     showHub();
   } catch (err) {
+    $("#vLoad").hidden = true; $("#vLogin").hidden = false;
     $("#eLogin").textContent = err.message === "bad" ? "Неверный логин или пароль." : "Не удалось загрузить данные. Проверь интернет и попробуй ещё раз.";
   } finally { $("#bLogin").disabled = false; $("#bLogin").textContent = "Войти"; }
 });
@@ -480,7 +578,7 @@ async function checkUpd() {
   try { const r = await fetch("version.json?t=" + Date.now(), { cache: "no-store" }); if (!r.ok) return; const j = await r.json();
     if (j.v && j.v !== DATA.build) { updShown = true; const b = document.createElement("div"); b.id = "updBar";
       b.innerHTML = `<span>Вышло обновление базы</span><span style="display:flex;gap:4px"><button id="updGo">Обновить</button><button class="x" id="updX" aria-label="Позже">✕</button></span>`;
-      document.body.appendChild(b); b.querySelector("#updGo").onclick = () => location.reload(); b.querySelector("#updX").onclick = () => b.remove(); }
+      document.body.appendChild(b); b.querySelector("#updGo").onclick = () => { try { sessionStorage.setItem("baza-net", "1"); } catch (e) {} location.reload(); }; b.querySelector("#updX").onclick = () => b.remove(); }
   } catch (e) {}
 }
 document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") checkUpd(); });
@@ -502,7 +600,7 @@ function renderHub() {
   h.innerHTML = `
     <div class="hd pipes hub"><div class="pipe"></div><div class="pipe2"></div>
       <div class="hbar"><span class="eyebrow">● ${esc(ME ? "Доступ: " + ME : "Газовый промысел")}</span>${THEME_SW()}</div>
-      <h1>База знаний<br>оператора</h1>
+      <h1>На режиме</h1>
       <p>Подготовка к ежегодной проверке знаний</p>
       <div class="hstats"><div><b>${m}<small>/${tot}</small></b><span>освоено</span></div><div><b style="color:${er ? "#FF6B5E" : "#fff"}">${er}</b><span>в ошибках</span></div><div><b style="color:#FFC400">${streak()}</b><span>дней подряд</span></div></div>
     </div>
@@ -621,7 +719,7 @@ window.reportError=function(ctx){
   '<span id="repMsg" style="font-size:14px;color:var(--ok);min-height:20px"></span>'+
   '<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">'+(REP.form&&!REP.tg?'<button id="repS" class="btn primary" style="grid-column:1/-1">Отправить</button>':'')+(REP.tg?'<button id="repT" class="btn primary" style="grid-column:1/-1">Отправить в Telegram</button>':'')+(REP.email?'<button id="repE" class="btn'+(REP.tg?'':' primary')+'" style="grid-column:1/-1">Отправить на почту</button>':'')+'<button id="repX" class="btn">Закрыть</button><button id="repC" class="btn'+(REP.form||REP.tg||REP.email?'':' primary')+'">Скопировать</button></div></div>';
  document.body.appendChild(w);
- var t=document.getElementById("repTxt");t.value="Ошибка в базе знаний\\nРаздел: "+document.title+"\\n"+ctx+"\\nЧто не так: ";
+ var t=document.getElementById("repTxt");t.value="Ошибка в приложении «На режиме»\\nРаздел: "+document.title+"\\n"+ctx+"\\nЧто не так: ";
  t.focus();t.setSelectionRange(t.value.length,t.value.length);
  document.getElementById("repX").onclick=function(){w.remove();};
  w.addEventListener("click",function(e){if(e.target===w)w.remove();});
@@ -633,7 +731,7 @@ window.reportError=function(ctx){
  var body=function(){return t.value+(who()?"\\nОт: "+who():"");};
  var bs=document.getElementById("repS");if(bs)bs.onclick=function(){var m=document.getElementById("repMsg");var ok=false;try{ok=parent.LOG("замечание",document.title,ctx,t.value);}catch(x){}if(ok){m.textContent=navigator.onLine?"Отправлено. Спасибо!":"Сохранено — отправится, когда появится связь.";bs.disabled=true;setTimeout(function(){w.remove();},1600);}else m.textContent="Не получилось — нажми «Скопировать» и отправь вручную.";};
  var bt=document.getElementById("repT");if(bt)bt.onclick=function(){var tx=body();try{navigator.clipboard.writeText(tx).catch(function(){});}catch(x){}window.open("https://t.me/"+REP.tg.replace(/^@/,"")+"?text="+encodeURIComponent(tx),"_blank");document.getElementById("repMsg").textContent="Откроется чат — текст уже вставлен или скопирован, нажми «Отправить».";};
- var be=document.getElementById("repE");if(be)be.onclick=function(){location.href="mailto:"+REP.email+"?subject="+encodeURIComponent("Ошибка в базе знаний")+"&body="+encodeURIComponent(body());};
+ var be=document.getElementById("repE");if(be)be.onclick=function(){location.href="mailto:"+REP.email+"?subject="+encodeURIComponent("Ошибка в приложении «На режиме»")+"&body="+encodeURIComponent(body());};
 };
 })();<\/script>`;
 function openSection(id, ch, sf) {

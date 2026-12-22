@@ -1,4 +1,4 @@
-{ "id": "./", "name": "База знаний оператора", "short_name": "База знаний", "start_url": "./", "scope": "./", "display": "standalone", "orientation": "portrait", "background_color": "#15202A", "theme_color": "#1C2227",
+{ "id": "./", "name": "На режиме — тренажёр оператора по добыче газа", "short_name": "На режиме", "start_url": "./", "scope": "./", "display": "standalone", "orientation": "portrait", "background_color": "#15202A", "theme_color": "#1C2227",
   "icons": [
     { "src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
     { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
