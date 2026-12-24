@@ -203,7 +203,8 @@ table.t th { background: var(--hd); color: #fff; font-weight: 700; }
 
 .hd.hub { margin-top: calc(-20px - env(safe-area-inset-top, 0px)); padding-top: calc(14px + env(safe-area-inset-top, 0px)); gap: 10px; }
 .hd.hub .pipe { top: 74px; } .hd.hub .pipe2 { top: 118px; }
-.hd.hub h1 { font-size: 31px; }
+.hd.hub h1 { line-height: 0; margin: 4px 0 2px; }
+.wm { height: 40px; width: auto; max-width: 100%; display: block; } .hd.hub .wm { max-width: calc(100vw - 122px); }
 .hd .hbar { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
 .hd .hbar .eyebrow { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .cont { appearance: none; border: 0; cursor: pointer; text-align: left; width: 100%; background: #FFC400; color: #1C2227; border-radius: 14px; padding: 12px 14px; display: flex; justify-content: space-between; align-items: center; gap: 10px; box-shadow: 0 3px 0 #C99A00; }
@@ -238,7 +239,7 @@ table.t th { background: var(--hd); color: #fff; font-weight: 700; }
 #ldM b, #ldE b { display: block; font-size: 19px; } #ldP { display: block; font-size: 22px; font-weight: 800; margin: 6px 0 12px; }
 .ldb { width: 250px; max-width: 70vw; height: 6px; border-radius: 3px; background: #8884; overflow: hidden; margin: 0 auto; } .ldb i { display: block; height: 100%; width: 0; background: #FFC400; }
 #ldE { padding: 0 24px; } #ldE p { margin: 8px 0 14px; }
-#vLogin h1 { font-weight: 900; text-transform: uppercase; letter-spacing: -.02em; }
+#vLogin h1 { line-height: 0; margin: 4px 0; }
 #vLogin .lock { background: #1C2227; } #vLogin .lock svg { stroke: #FFC400; }
 </style>
 </head>
@@ -252,7 +253,7 @@ table.t th { background: var(--hd); color: #fff; font-weight: 700; }
 <div id="vLogin" class="wrap center" hidden>
   <form id="fLogin" class="panel" autocomplete="on" novalidate>
     <span class="lock"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg></span>
-    <h1>На режиме</h1>
+    <h1><svg class="wm" viewBox="0 0 5221 810" role="img" aria-label="На режиме"><path fill="currentColor" d="M0 810V0H179V328H215V456H179V810ZM269 456V328H305V0H484V810H305V456H269ZM618 810 771 0 846 0V425L831 532H846V639H815L787 810ZM900 532H917L900 403V0H975L1126 810H961L934 639H900V532ZM1498 810V0L1691 0V126H1677V341H1691V466H1677V810ZM1745 341Q1772 340 1787 329Q1804 317 1810 293Q1815 269 1815 232Q1815 201 1810 178Q1806 154 1789 140Q1774 128 1745 126V0H1770Q1843 0 1890 28Q1937 55 1960 108Q1983 160 1983 235Q1983 329 1952 379Q1921 428 1868 447Q1815 466 1749 466H1745V341ZM2119 810V0L2264 0V810ZM2318 810V689H2485V810H2318ZM2318 122V0H2483V122H2318ZM2318 447V323H2439V447H2318ZM2562 810 2732 403 2566 0H2733L2823 242V548L2722 810ZM3084 242 3174 0H3341L3175 403L3345 810H3185L3084 548V242ZM2877 417V379H2882V0H3024V379H3030V417H3024V810H2882V417H2877ZM3806 14 3812 0H3928V810H3806V14ZM3464 810V0L3586 0V780L3573 810ZM3640 659V385L3752 135V410L3640 659ZM4098 810 4112 0H4304L4366 328V810H4339L4239 267L4227 810ZM4420 810V339L4489 0H4674L4688 810H4561L4546 271L4452 810H4420ZM4855 810V0L5000 0V810ZM5054 810V689H5221V810H5054ZM5054 122V0H5219V122H5054ZM5054 447V323H5175V447H5054Z"/></svg></h1>
     <p class="ltag">Тренажёр оператора по добыче газа</p>
     <p class="small muted">Вход по логину и паролю, которые тебе выдали. Без них материалы не открываются.</p>
     <label class="f" for="iLogin">Логин<input type="text" id="iLogin" name="username" autocomplete="username" autocapitalize="none" spellcheck="false" required></label>
@@ -600,8 +601,8 @@ function renderHub() {
   h.innerHTML = `
     <div class="hd pipes hub"><div class="pipe"></div><div class="pipe2"></div>
       <div class="hbar"><span class="eyebrow">● ${esc(ME ? "Доступ: " + ME : "Газовый промысел")}</span>${THEME_SW()}</div>
-      <h1>На режиме</h1>
-      <p>Подготовка к ежегодной проверке знаний</p>
+      <h1><svg class="wm" viewBox="0 0 5221 810" role="img" aria-label="На режиме"><path fill="currentColor" d="M0 810V0H179V328H215V456H179V810ZM269 456V328H305V0H484V810H305V456H269ZM618 810 771 0 846 0V425L831 532H846V639H815L787 810ZM900 532H917L900 403V0H975L1126 810H961L934 639H900V532ZM1498 810V0L1691 0V126H1677V341H1691V466H1677V810ZM1745 341Q1772 340 1787 329Q1804 317 1810 293Q1815 269 1815 232Q1815 201 1810 178Q1806 154 1789 140Q1774 128 1745 126V0H1770Q1843 0 1890 28Q1937 55 1960 108Q1983 160 1983 235Q1983 329 1952 379Q1921 428 1868 447Q1815 466 1749 466H1745V341ZM2119 810V0L2264 0V810ZM2318 810V689H2485V810H2318ZM2318 122V0H2483V122H2318ZM2318 447V323H2439V447H2318ZM2562 810 2732 403 2566 0H2733L2823 242V548L2722 810ZM3084 242 3174 0H3341L3175 403L3345 810H3185L3084 548V242ZM2877 417V379H2882V0H3024V379H3030V417H3024V810H2882V417H2877ZM3806 14 3812 0H3928V810H3806V14ZM3464 810V0L3586 0V780L3573 810ZM3640 659V385L3752 135V410L3640 659ZM4098 810 4112 0H4304L4366 328V810H4339L4239 267L4227 810ZM4420 810V339L4489 0H4674L4688 810H4561L4546 271L4452 810H4420ZM4855 810V0L5000 0V810ZM5054 810V689H5221V810H5054ZM5054 122V0H5219V122H5054ZM5054 447V323H5175V447H5054Z"/></svg></h1>
+      <p>Тренажёр оператора по добыче газа</p>
       <div class="hstats"><div><b>${m}<small>/${tot}</small></b><span>освоено</span></div><div><b style="color:${er ? "#FF6B5E" : "#fff"}">${er}</b><span>в ошибках</span></div><div><b style="color:#FFC400">${streak()}</b><span>дней подряд</span></div></div>
     </div>
     <input type="search" id="iQ" placeholder="Поиск: ОПО, наряд-допуск, УДК…" value="${esc(query)}" aria-label="Поиск по базе">
