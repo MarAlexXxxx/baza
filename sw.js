@@ -1,24 +1,39 @@
 // Офлайн-кэш. Оболочка — из кэша, данные и ключи — сначала из сети (чтобы обновления доходили), без сети — из кэша.
-const VERSION = "my2rgtwg";
+const VERSION = "my2scnze";
 const CACHE = "baza-" + VERSION;
 const SHELL = ["./", "index.html", "manifest.webmanifest", "icon.svg", "icon-192.png", "icon-512.png", "icon-maskable-512.png", "apple-touch-icon.png", "fonts/inter-cyr.woff2", "fonts/inter-lat.woff2", "fonts/mono-cyr.woff2", "fonts/mono-lat.woff2"];
 const FRESH = ["data.enc", "keys.json"];
 self.addEventListener("install", e => {
-  e.waitUntil(caches.open(CACHE).then(c => c.addAll([...SHELL, ...FRESH].map(u => new Request(u, { cache: "no-cache" })))).then(() => self.skipWaiting()));
+  e.waitUntil(caches.open(CACHE).then(c => c.addAll([...SHELL, "keys.json"].map(u => new Request(u, { cache: "no-cache" })))).then(() => self.skipWaiting()));
 });
 self.addEventListener("activate", e => {
-  e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k.startsWith("baza-") && k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim()));
+  // здесь ничего не ждём: пока идёт activate, все запросы страниц стоят, и перезагрузка зависла бы
+  e.waitUntil(self.clients.claim().then(() => { renew(); }));
 });
+/* страница прошлых версий не умеет входить по новой схеме и сама не обновляется: не ответила — перезагружаем */
+async function renew() {
+  const w = await self.clients.matchAll({ type: "window" });
+  await Promise.all(w.map(c => new Promise(res => { const m = new MessageChannel(), t = setTimeout(() => { c.navigate(c.url).then(res, res); }, 2000); m.port1.onmessage = () => { clearTimeout(t); res(); }; c.postMessage({ alive: 1 }, [m.port2]); })));
+}
+const hitOf = q => caches.open(CACHE).then(c => c.match(q, { ignoreSearch: true })).then(h => h || caches.match(q, { ignoreSearch: true }));
+/* база (10 МБ) докачивается позже, чтобы не задерживать новую оболочку; старый кэш живёт, пока она не скачалась */
+let tidy = null;
+async function finish() {
+  await new Promise(r => setTimeout(r, 15000));   // при входе страница скачивает базу сама
+  const c = await caches.open(CACHE); if (!(await c.match("data.enc"))) await c.add(new Request("data.enc", { cache: "no-cache" }));
+  for (const k of await caches.keys()) if (k.startsWith("baza-") && k !== CACHE) await caches.delete(k);
+}
 self.addEventListener("fetch", e => {
+  if (!tidy) { tidy = finish().catch(() => { tidy = null; }); e.waitUntil(tidy); }
   const url = new URL(e.request.url);
   if (e.request.method !== "GET" || url.origin !== location.origin) return;
   const name = url.pathname.split("/").pop();
   if (name === "version.json" || (name === "keys.json" && url.searchParams.has("t"))) { e.respondWith(fetch(e.request, { cache: "no-store" })); return; }
   if (FRESH.includes(name)) {
-    e.respondWith(fetch(e.request, { cache: "no-cache" }).then(r => { if (r.ok) { const c = r.clone(); caches.open(CACHE).then(x => x.put(e.request, c)); } return r; }).catch(() => caches.match(e.request, { ignoreSearch: true })));
+    e.respondWith(fetch(e.request, { cache: "no-cache" }).then(r => { if (r.ok) { const c = r.clone(); caches.open(CACHE).then(x => x.put(e.request, c)); } return r; }).catch(() => hitOf(e.request)));
     return;
   }
-  e.respondWith(caches.match(e.request, { ignoreSearch: true }).then(hit => hit || fetch(e.request).then(r => { if (r.ok) { const c = r.clone(); caches.open(CACHE).then(x => x.put(e.request, c)); } return r; })));
+  e.respondWith(hitOf(e.request).then(hit => hit || fetch(e.request).then(r => { if (r.ok) { const c = r.clone(); caches.open(CACHE).then(x => x.put(e.request, c)); } return r; })));
 });
 
 /* уведомления: сам пуш пустой, текст забираем у скрипта по пропуску этого устройства */
