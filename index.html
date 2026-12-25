@@ -1528,23 +1528,24 @@ document.addEventListener("click",function(e){var a=e.target.closest&&e.target.c
 window.addEventListener("message",function(e){var d=e.data||{};if(d.baza==="open"&&d.ch&&typeof viewChapter==="function"){try{viewChapter(d.ch);}catch(x){}}});
 window.reportError=function(ctx){parent.REPORT(document.title,ctx);};
 })();<\/script>`;
-function openSection(id, ch, sf) {
+function openSection(id, ch, sf, go) {
   if (id === "sprav") { hubMode = "sprav"; letter = ""; return renderHub(); }
   const s = DATA.sections.find(x => x.id === id); if (!s || !s.html) return;
   const lv = lastChange(id); if (lv) lsSet("baza-op-" + id, lv);
   CUR = id; lsSet("baza-last", JSON.stringify({ id, ch: "", w: "" }));
   /* каждый раз новый iframe: смена srcdoc у старого добавляет записи в историю, и «← Разделы» / «Назад» уходили в iframe */
   const old = $("#frame"); const f = document.createElement("iframe"); f.id = "frame"; f.title = "Раздел"; f.setAttribute("allow", "clipboard-write");
-  f.onload = () => { if (sf) f.contentWindow.postMessage({ baza: "open", safe: sf }, "*"); else if (ch) f.contentWindow.postMessage({ baza: "open", ch }, "*"); };
+  f.onload = () => { if (sf) f.contentWindow.postMessage({ baza: "open", safe: sf }, "*"); else if (go) f.contentWindow.postMessage({ baza: "open", go }, "*"); else if (ch) f.contentWindow.postMessage({ baza: "open", ch }, "*"); };
   f.srcdoc = s.html.replaceAll("/*THREE_LIB*/", () => DATA.three || "").replace(/<body([^>]*)>/i, "<body$1>" + BRIDGE);
   old.replaceWith(f);
   $("#frameWrap").hidden = false; $("#vHub").hidden = true; lsSet("baza-study", yek()); keepAwake(); syncSoon(8000);
-  try { history.pushState({ sec: id }, ""); } catch (e) {}
+  try { history[history.state && history.state.sec ? "replaceState" : "pushState"]({ sec: id }, ""); } catch (e) {}
 }
 function closeFrame() { CUR = null; $("#frameWrap").hidden = true; const o = $("#frame"), n = document.createElement("iframe"); n.id = "frame"; n.title = "Раздел"; n.setAttribute("allow", "clipboard-write"); o.replaceWith(n); $("#vHub").hidden = false; renderHub(); keepAwake(); syncSoon(1500); }
 window.addEventListener("popstate", () => { window.REPORT.close(); if (!$("#frameWrap").hidden) closeFrame(); });
 window.addEventListener("message", e => {
   if (e.source !== $("#frame").contentWindow) return;
+  if ((e.data || {}).baza === "sec") return openSection(String(e.data.id), "", "", String(e.data.go || ""));
   if ((e.data || {}).baza === "home") { const had = history.state && history.state.sec; closeFrame(); if (had) { try { history.back(); } catch (x) {} } }
 });
 
