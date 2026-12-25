@@ -92,6 +92,7 @@ body.nocopy input, body.nocopy textarea { -webkit-user-select: text; user-select
 #newsOv h3 { margin: 0; font-family: var(--f-display); font-size: 18px; }
 #newsOv ul { margin: 0; padding-left: 18px; display: flex; flex-direction: column; gap: 6px; }
 #updBar { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(84px + env(safe-area-inset-bottom, 0px)); z-index: 70; width: min(calc(100% - 32px), 640px); background: var(--steel); color: #fff; border-radius: 12px; padding: 10px 12px; display: flex; gap: 10px; align-items: center; justify-content: space-between; box-shadow: 0 6px 24px rgba(0,0,0,.25); font-size: 15px; }
+#minBar { position: fixed; left: 16px; right: 16px; bottom: calc(20px + env(safe-area-inset-bottom, 0px)); z-index: 60; max-width: 640px; margin: 0 auto; background: var(--steel); color: #fff; border-radius: 12px; padding: 12px 14px; font-size: 14px; line-height: 1.35; box-shadow: 0 8px 24px -8px rgba(0,0,0,.5); }
 #updBar button { appearance: none; border: 0; border-radius: 8px; padding: 8px 12px; font-weight: 700; background: #fff; color: var(--steel); cursor: pointer; min-height: 40px; }
 #updBar .x { background: transparent; color: #fff; min-height: 40px; padding: 8px; }
 /* «Промысловый»: общий стиль (skin.css) подставляется при сборке */
@@ -973,7 +974,7 @@ async function wipe(msg) {
   window.REPORT.close(); SESS = null; DATA = null; ME = ""; ROLE = ""; KEYINFO = null; hubMode = "home"; query = "";
   await kvDel("sess");
   try { for (const k of await caches.keys()) if (k.startsWith("baza-")) { const c = await caches.open(k); for (const f of ["data.enc", "keys.json"]) await c.delete(f, { ignoreSearch: true }); } } catch (e) {}
-  const u = $("#updBar"); if (u) u.remove(); const n = $("#newsOv"); if (n) n.remove();
+  for (const s of ["#updBar", "#newsOv", "#minBar"]) { const e = $(s); if (e) e.remove(); }
   $("#vHub").innerHTML = ""; $("#frameWrap").hidden = true; const f = $("#frame"); if (f) f.srcdoc = "";
   showLogin(msg);
 }
@@ -1120,12 +1121,19 @@ const lsGet = k => { try { return localStorage.getItem(k); } catch (e) { return 
 const lsSet = (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} };
 const CHG = () => (DATA && DATA.changes) || [];
 function unseenCount() { const c = CHG(), seen = lsGet(SEENK); if (!c.length) return 0; const i = c.findIndex(e => e.v === seen); return i < 0 ? (seen ? c.length : 1) : i; }
-function lastChange(id) { const e = CHG().find(e => e.items.some(x => x.s === id)); return e ? e.v : null; }
+function lastChange(id) { const e = CHG().find(e => !e.minor && e.items.some(x => x.s === id)); return e ? e.v : null; }
 function isNewSec(id) { const lv = lastChange(id); if (!lv) return false; const i = CHG().findIndex(e => e.v === lv); return i < 2 && lsGet("baza-op-" + id) !== lv; }
+// только мелкие дополнения (minor в changelog.json): без окна, одна строка внизу
+function showMinor() {
+  lsSet(SEENK, CHG()[0].v); const o = $("#minBar"); if (o) o.remove();
+  const b = document.createElement("div"); b.id = "minBar"; b.setAttribute("role", "status"); b.textContent = "Вышло небольшое дополнение. Тренажёры и учебники не изменились.";
+  b.onclick = () => b.remove(); document.body.appendChild(b); setTimeout(() => b.remove(), 6000);
+}
 function showNews(auto) {
   const c = CHG(); if (!c.length) return;
+  if (auto && c.slice(0, unseenCount()).every(e => e.minor)) return showMinor();
   const n = unseenCount(), secT = id => { const x = DATA.sections.find(s => s.id === id); return x ? x.title : "Общее"; };
-  const list = auto ? c.slice(0, Math.max(1, n)) : c;
+  const list = auto ? c.slice(0, Math.max(1, n)).filter(e => !e.minor) : c;
   const ov = document.createElement("div"); ov.id = "newsOv";
   ov.innerHTML = `<div class="sheet" role="dialog" aria-label="Что нового"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><h2>${auto ? "Вышло обновление" : "Что нового"}</h2><button class="btn ghost slim" id="nwX">Закрыть</button></div>
     ${list.map((e, i) => { const g = {}; e.items.forEach(x => (g[x.s] = g[x.s] || []).push(x.x));
@@ -1143,7 +1151,7 @@ async function checkUpd() {
   if (!DATA || !DATA.build || updShown || !navigator.onLine) return;
   try { const r = await fetch("version.json?t=" + Date.now(), { cache: "no-store" }); if (!r.ok) return; const j = await r.json();
     if (j.v && j.v !== DATA.build) { updShown = true; const b = document.createElement("div"); b.id = "updBar";
-      b.innerHTML = `<span>Вышло обновление базы</span><span style="display:flex;gap:4px"><button id="updGo">Обновить</button><button class="x" id="updX" aria-label="Позже">✕</button></span>`;
+      b.innerHTML = `<span>${j.m ? "Вышло небольшое дополнение, тренажёры не изменились" : "Вышло обновление базы"}</span><span style="display:flex;gap:4px"><button id="updGo">Обновить</button><button class="x" id="updX" aria-label="Позже">✕</button></span>`;
       document.body.appendChild(b); b.querySelector("#updGo").onclick = () => { try { sessionStorage.setItem("baza-net", "1"); } catch (e) {} location.reload(); }; b.querySelector("#updX").onclick = () => b.remove(); }
   } catch (e) {}
 }
