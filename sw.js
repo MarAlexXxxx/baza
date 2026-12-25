@@ -1,5 +1,5 @@
 // Офлайн-кэш. Оболочка — из кэша, данные и ключи — сначала из сети (чтобы обновления доходили), без сети — из кэша.
-const VERSION = "my2lgdwn";
+const VERSION = "my2n0tn1";
 const CACHE = "baza-" + VERSION;
 const SHELL = ["./", "index.html", "manifest.webmanifest", "icon.svg", "icon-192.png", "icon-512.png", "icon-maskable-512.png", "apple-touch-icon.png", "fonts/inter-cyr.woff2", "fonts/inter-lat.woff2", "fonts/mono-cyr.woff2", "fonts/mono-lat.woff2"];
 const FRESH = ["data.enc", "keys.json"];
@@ -19,4 +19,17 @@ self.addEventListener("fetch", e => {
     return;
   }
   e.respondWith(caches.match(e.request, { ignoreSearch: true }).then(hit => hit || fetch(e.request).then(r => { if (r.ok) { const c = r.clone(); caches.open(CACHE).then(x => x.put(e.request, c)); } return r; })));
+});
+
+/* уведомления: сам пуш пустой, текст забираем у скрипта по пропуску этого устройства */
+const kv = k => new Promise(res => { const r = indexedDB.open("baza", 1); r.onupgradeneeded = () => r.result.createObjectStore("kv"); r.onerror = () => res(); r.onsuccess = () => { try { const q = r.result.transaction("kv").objectStore("kv").get(k); q.onsuccess = () => res(q.result); q.onerror = () => res(); } catch (e) { res(); } }; });
+async function notes() {
+  const s = await kv("lock") || await kv("sess"); if (!s || !s.t) return [];
+  const c = new AbortController(), t = setTimeout(() => c.abort(), 15000);
+  try { const r = await fetch(s.sc, { method: "POST", credentials: "omit", signal: c.signal, body: JSON.stringify({ a: "note", u: s.uid, d: s.d, t: s.t }) }); const j = await r.json(); return j.s === "ok" ? j.list : []; } catch (e) { return []; } finally { clearTimeout(t); }
+}
+self.addEventListener("push", e => e.waitUntil(notes().then(l => Promise.all((l.length ? l : [{ a: "На режиме", b: "Есть новое. Открой приложение.", go: "home" }]).map((n, i) => self.registration.showNotification(n.a, { body: n.b, icon: "icon-192.png", badge: "icon-192.png", lang: "ru", tag: n.go + "-" + (l.length ? Date.now() + i : "0"), data: { go: n.go } }))))));
+self.addEventListener("notificationclick", e => {
+  e.notification.close(); const go = (e.notification.data || {}).go || "home";
+  e.waitUntil(self.clients.matchAll({ type: "window", includeUncontrolled: true }).then(w => { if (w.length) { w[0].postMessage({ go }); return w[0].focus(); } return self.clients.openWindow("./" + (go === "home" ? "" : "?go=" + go)); }));
 });

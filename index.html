@@ -129,7 +129,7 @@ h2, h3 { font-weight: 800; }
 .eyebrow { color: var(--muted); }
 
 /* шапка раздела: тёмная плита с жёлто-чёрной полосой снизу */
-.hd { margin: -16px calc(50% - 50vw) 0; padding: 16px max(16px, calc(50vw - 324px)) 26px; background: var(--hd); color: #fff; position: relative; overflow: hidden; display: flex; flex-direction: column; gap: 8px; }
+.hd { margin: -16px calc(50% - 50vw / var(--tz, 1)) 0; padding: 16px max(16px, calc(50vw / var(--tz, 1) - 324px)) 26px; background: var(--hd); color: #fff; position: relative; overflow: hidden; display: flex; flex-direction: column; gap: 8px; }
 .hd::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 8px; background: repeating-linear-gradient(-45deg, var(--y) 0 12px, #1C2227 12px 24px); }
 .hd > * { position: relative; z-index: 1; }
 .hd header { display: flex; flex-direction: column; gap: 8px; }
@@ -200,6 +200,12 @@ table.t th { background: var(--hd); color: #fff; font-weight: 700; }
 .thsw { display: inline-flex; gap: 2px; background: var(--hd2); border-radius: 10px; padding: 3px; flex: none; }
 .thsw button, #bzTop .thsw button { appearance: none; border: 0; background: none; color: #AAB4BD; border-radius: 7px; min-height: 28px; padding: 3px 8px; font: 700 12px var(--f-body); cursor: pointer; }
 .thsw button[aria-pressed="true"], #bzTop .thsw button[aria-pressed="true"] { background: var(--y); color: #1C2227; }
+/* узкий экран и крупный текст: кнопки в паре переносятся на новую строку, заголовок не обрезается */
+.grid2:has(> .btn) { display: flex; flex-wrap: wrap; } .grid2:has(> .btn) > * { flex: 1 1 40%; } .grid2 > .btn { overflow-wrap: break-word; max-width: 100%; }
+.hd h1 { font-size: calc(27px / var(--tz, 1)); }
+.uw { overflow-x: auto; }
+:root[data-size="l"] #app, :root[data-size="xl"] #app, :root[data-size="l"] #vHub, :root[data-size="xl"] #vHub { overflow-wrap: anywhere; -webkit-hyphens: auto; hyphens: auto; }
+#app .tblwrap, #app .uw table { overflow-wrap: normal; }
 
 .hd.hub { margin-top: calc(-20px - env(safe-area-inset-top, 0px)); padding-top: calc(14px + env(safe-area-inset-top, 0px)); gap: 10px; }
 .hd.hub .pipe { top: 74px; } .hd.hub .pipe2 { top: 118px; }
@@ -241,6 +247,30 @@ table.t th { background: var(--hd); color: #fff; font-weight: 700; }
 #ldE { padding: 0 24px; } #ldE p { margin: 8px 0 14px; }
 #vLogin h1 { line-height: 0; margin: 4px 0; }
 #vLogin .lock { background: #1C2227; } #vLogin .lock svg { stroke: #FFC400; }
+#vLock { position: fixed; inset: 0; z-index: 45; overflow-y: auto; background: #1C2227; color: #fff; } #vLock.perm { background: #7d1812; }
+#vLock .lk { min-height: 100%; max-width: 460px; margin: 0 auto; padding: 32px 18px calc(24px + env(safe-area-inset-bottom, 0px)); display: flex; flex-direction: column; justify-content: center; gap: 13px; text-align: center; }
+#vLock h1 { font-size: 26px; font-weight: 900; margin: 0; color: #fff; } #vLock .lkt { font-size: 54px; font-weight: 900; line-height: 1; color: #FFC400; font-variant-numeric: tabular-nums; } #vLock.perm .lkt { font-size: 38px; }
+#vLock p { margin: 0; color: #E4E9ED; } #vLock .s { font-size: 14px; } #vLock .s:empty { display: none; } #vLock .btn { justify-content: center; background: none; box-shadow: none; border: 1.5px solid #fff; color: #fff; } #vLock .btn.y { background: #FFC400; border-color: #FFC400; color: #15191D; }
+#vLock .lkf { text-align: left; font-weight: 700; display: flex; flex-direction: column; gap: 6px; } #vLock .lnk { background: none; border: 0; color: #fff; text-decoration: underline; font: inherit; min-height: 44px; cursor: pointer; }
+#vLock textarea, .atx { width: 100%; font: inherit; font-size: 16px; padding: 10px; border-radius: 8px; border: 1px solid var(--line); background: #fff; color: #15191D; -webkit-user-select: text; user-select: text; } .atx { background: var(--bg); color: var(--ink); }
+.tk { background: #fff; color: #15191D; border: 1px solid #D5DADF; border-radius: 10px; padding: 10px 12px; text-align: left; display: flex; flex-direction: column; gap: 3px; overflow-wrap: anywhere; } .tk small { color: #5F6B75; } .tk b { color: #14693c; margin-top: 4px; }
+.ac { background: var(--surface); color: var(--ink); border: 1px solid var(--line); border-radius: 12px; padding: 13px; display: flex; flex-direction: column; gap: 9px; text-align: left; font: inherit; overflow-wrap: anywhere; } .ac[hidden] { display: none; } .ac.tap { width: 100%; cursor: pointer; } .ac .big { font-size: 19px; }
+#admCard { border: 3px solid #C8322A; } #admCard b { font-size: 19px; } .ar { display: flex; justify-content: space-between; align-items: center; gap: 8px; } .ar .btn { flex: none; }
+.bdg { display: inline-flex; min-width: 26px; height: 26px; padding: 0 8px; border-radius: 20px; align-items: center; justify-content: center; background: #C8322A; color: #fff; font-weight: 800; font-size: 14px; }
+.pl { border-radius: 20px; padding: 3px 10px; font-weight: 700; font-size: 13px; white-space: nowrap; } .pl.g { background: #DCF3E5; color: #14693c; } .pl.y { background: #FFF0B8; color: #6b4600; } .pl.r { background: #FBE2DF; color: #98221b; }
+.alist { display: flex; flex-direction: column; gap: 10px; } .a2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; } .a3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; } .ac .btn, .alist > .btn, #codeOv .btn { justify-content: center; text-align: center; text-decoration: none; padding: 10px 6px; }
+.ac .btn:not(.primary):not(.y), .alist > .btn:not(.y), #codeOv .btn { border: 1.5px solid #8A97A2; box-shadow: none; }
+.ac .btn.r, .alist > .btn.r, #codeOv .btn.r { border-color: #C8322A !important; }
+.btn.y { background: #FFC400; border-color: #C99A00; color: #15191D; } .btn.r { border-color: #C8322A; color: var(--bad, #C8322A); }
+.atabs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; } .atabs button { min-height: 44px; padding: 4px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--ink); font: inherit; font-size: 14.5px; font-weight: 700; cursor: pointer; } .atabs [aria-pressed=true] { background: #1C2227; color: #FFC400; }
+.amsg { margin: 0; font-weight: 600; } .amsg:empty { display: none; } #vHub h1.ah { line-height: 1.1; } .adr { width: 100%; font: inherit; font-size: 16px; padding: 10px; margin-top: 4px; border-radius: 8px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); }
+.ln { display: flex; justify-content: space-between; align-items: center; gap: 12px; min-height: 46px; padding: 6px 0; border-top: 1px solid var(--line); width: 100%; } .ln:first-child { border-top: 0; } .ln > span { color: var(--muted, #5F6B75); text-align: right; } .ln.nav { background: none; border-width: 1px 0 0; border-style: solid; border-color: var(--line); color: inherit; font: inherit; text-align: left; cursor: pointer; } .ln.nav:first-child { border-top: 0; } .ln.nav > span { font-size: 22px; } code { font: 700 16px ui-monospace, Menlo, Consolas, monospace; -webkit-user-select: all; user-select: all; }
+.pw { display: block; font-size: 21px; text-align: center; background: #1C2227; color: #FFC400; border-radius: 10px; padding: 14px 4px; } .okc { color: #14693c; } :root[data-theme=dark] .okc { color: #5fd394; } @media (prefers-color-scheme: dark) { :root:not([data-theme=light]) .okc { color: #5fd394; } }
+.sg { display: grid; grid-template-columns: repeat(3, 1fr); border: 1.5px solid #8A97A2; border-radius: 10px; overflow: hidden; } .sg button { min-height: 44px; padding: 4px 2px; background: none; border: 0; color: var(--ink); font: inherit; font-size: 14.5px; font-weight: 700; cursor: pointer; } .sg [aria-pressed=true] { background: #1C2227; color: #FFC400; } :root[data-theme=dark] .sg [aria-pressed=true] { background: #FFC400; color: #15191D; } @media (prefers-color-scheme: dark) { :root:not([data-theme=light]) .sg [aria-pressed=true] { background: #FFC400; color: #15191D; } }
+:root[data-size="xl"] .sg button, :root[data-size="l"] .sg button { font-size: calc(14.5px / var(--tz, 1)); overflow-wrap: normal; } :root[data-size="xl"] .hd.hub p, :root[data-size="l"] .hd.hub p { max-width: 58%; }
+#vHub > *, #vLogin > * { zoom: var(--tz, 1); }
+.nsw { display: flex; justify-content: space-between; align-items: center; gap: 12px; min-height: 48px; cursor: pointer; } .nsw input { width: 26px; height: 26px; flex: none; accent-color: #1E8A50; }
+#codeOv { position: fixed; inset: 0; z-index: 80; background: rgba(5,10,14,.6); display: flex; align-items: center; justify-content: center; padding: 16px; } #codeOv form { width: 100%; max-width: 380px; }
 </style>
 </head>
 <body>
@@ -264,6 +294,7 @@ table.t th { background: var(--hd); color: #fff; font-weight: 700; }
   </form>
 </div>
 
+<div id="vLock" hidden></div>
 <div id="vHub" class="wrap" hidden></div>
 <div id="frameWrap" hidden><iframe id="frame" title="Раздел" allow="clipboard-write"></iframe></div>
 
@@ -447,6 +478,7 @@ window.REPORT = (() => {
   const newNo = () => NUM[rnd(7)] + ABC[rnd(8)] + (ABC + NUM)[rnd(15)] + (ABC + NUM)[rnd(15)];
   const REP = () => (DATA && DATA.report) || {};
   let S = null; // открытое окно
+  const viaS = () => !!(SESS && SESS.t); // скрипт доступа включён: замечание с фото уходит в таблицу
 
   function close() { if (!S) return; S.urls.forEach(u => URL.revokeObjectURL(u)); S = null; for (const id of ["#rpOv", "#rpP"]) { const e = $(id); if (e) e.remove(); } }
   function open(section, ctx) {
@@ -470,11 +502,12 @@ ${n ? '<div class="r3"></div>' : ""}
 <div class="rw"><b>Не снимайте таблички, номера скважин и показания приборов.</b> Если они попали в кадр, замажьте их.</div>
 ${n < MAX ? '<div class="r2"><button class="btn" type="button" data-a="cam">Снять</button><button class="btn" type="button" data-a="gal">Из галереи</button></div>' : ""}
 ${n ? '<label class="rk"><input type="checkbox">Номеров и табличек на фото нет</label>' : ""}
-<button class="btn primary" type="button" data-a="send">Отправить замечание</button><span class="re" role="status"></span>
+<button class="btn primary" type="button" data-a="send">${n && viaS() ? "Отправить с фото" : "Отправить замечание"}</button>${n && viaS() ? '<button class="btn" type="button" data-a="tg">Отправить через Telegram</button>' : ""}<span class="re" role="status"></span>
 <input type="file" accept="image/*" capture="environment" hidden><input type="file" accept="image/*" multiple hidden>`;
     const b = box(), t = b.querySelector("textarea"), send = b.querySelector("[data-a=send]"), [fc, fg] = b.querySelectorAll("input[type=file]"), ck = b.querySelector("input[type=checkbox]");
     t.value = s.text; t.oninput = () => { s.text = t.value; };
-    const upd = () => { send.disabled = n > 0 && !s.ok; };
+    const tg = b.querySelector("[data-a=tg]"), upd = () => { send.disabled = n > 0 && !s.ok; if (tg) tg.disabled = send.disabled; };
+    if (tg) tg.onclick = () => submit(true);
     if (ck) { ck.checked = s.ok; ck.onchange = () => { s.ok = ck.checked; upd(); say(""); }; }
     upd();
     b.querySelector(".rx").onclick = close;
@@ -488,8 +521,8 @@ ${n ? '<label class="rk"><input type="checkbox">Номеров и табличе
       d.querySelector(".rd").onclick = () => { s.ph.splice(i, 1); s.ok = false; form(); };
       row.append(d);
     });
-    send.onclick = submit;
-    say(msg || (n && !s.ok ? "Кнопка включится после галочки" : ""), !msg);
+    send.onclick = () => submit(false);
+    say(msg || (n && !s.ok ? (viaS() ? "Кнопки включатся после галочки" : "Кнопка включится после галочки") : ""), !msg);
   }
   /* перерисовка снимка: в новый файл не попадают ни геометка, ни другие данные камеры */
   async function take(list) {
@@ -550,21 +583,30 @@ ${n ? '<label class="rk"><input type="checkbox">Номеров и табличе
   }
 
   const full = () => `Замечание № ${S.no}\nРаздел: ${S.section}\n${S.ctx ? "Место: " + S.ctx + "\n" : ""}Что не так: ${S.text.trim()}${ME ? "\nОт: " + ME : ""}`;
-  async function submit() {
+  const jpg = (c, q) => new Promise((r, j) => c.toBlob(b => b ? r(b) : j(new Error("blob")), "image/jpeg", q));
+  async function submit(viaTg) {
     const s = S; if (s.busy) return;
     if (s.text.trim().length < 3) { say("Напишите, что не так"); box().querySelector("textarea").focus(); return; }
     if (s.ph.length && !s.ok) return;
-    s.busy = true; box().querySelector("[data-a=send]").disabled = true; say("Отправляю…", true);
+    s.busy = true; box().querySelectorAll("[data-a]").forEach(b => { b.disabled = true; }); say("Отправляю…", true);
     s.no = s.no || newNo();
+    const small = [];
     try {
       s.files = [];
       for (let i = 0; i < s.ph.length; i++) {
-        const c = draw(s.ph[i], 0, ["№ " + s.no, s.section]), b = await new Promise(r => c.toBlob(r, "image/jpeg", .86)); if (!b) throw 0;
+        const c = draw(s.ph[i], 0, ["№ " + s.no, s.section]), b = await jpg(c, .86);
+        if (viaS() && !viaTg) { const k = Math.min(1, 520 / c.width, 720 / c.height), m = document.createElement("canvas"); m.width = Math.round(c.width * k); m.height = Math.round(c.height * k); m.getContext("2d").drawImage(c, 0, 0, m.width, m.height); small.push({ s: await jpg(m, .8), w: Math.round(m.width / 2), h: Math.round(m.height / 2) }); }
         s.files.push(new File([b], `zamechanie-${i + 1}-${Date.now()}.jpg`, { type: "image/jpeg" }));
       }
     } catch (e) { s.busy = false; if (S === s) form("Не удалось подготовить фото. Уберите одно и попробуйте снова."); return; }
     if (S !== s) return;
     s.urls = s.files.map(f => URL.createObjectURL(f));
+    if (viaS()) {
+      s.item = { no: s.no, uid: SESS.uid, sec: s.section, pl: s.ctx, x: s.text.trim(), at: Date.now(), tg: viaTg && s.files.length ? 1 : 0, ph: small.map((m, i) => ({ f: s.files[i], ...m })) };
+      const ok = await queueRep(s.item).catch(() => false); if (S !== s) return; s.busy = false;
+      if (viaTg || !s.files.length) return done(ok ? "ok" : navigator.onLine ? "net" : "off");
+      return sent(ok);
+    }
     // номер стоит первым в тексте: отдельной колонки в форме нет
     const mark = "№ " + s.no, q = window.LOG("замечание", s.section, s.ctx, `${mark}${s.files.length ? " · фото: " + s.files.length : ""}\n${s.text.trim()}`);
     const wait = () => qLoad().some(e => e.type === "замечание" && String(e.text).startsWith(mark));
@@ -574,14 +616,24 @@ ${n ? '<label class="rk"><input type="checkbox">Номеров и табличе
     if (q && wait()) { const t = setInterval(() => { if (S !== s) clearInterval(t); else if (!wait()) { clearInterval(t); done("ok"); } }, 1500); }
   }
 
+  /* отправка с фото через скрипт */
+  function sent(ok, note) {
+    const s = S, n = s.files.length, b = box();
+    b.innerHTML = `<span class="${ok ? "rg" : "ro"}">${ok ? `✓ Текст и ${n} фото отправлены` : "Сохранено на телефоне"}</span><div class="rn">№ ${s.no}</div><div class="rs">${s.urls.map(u => `<img src="${u}" alt="Фото замечания">`).join("")}</div>
+${ok ? '<span>Больше ничего делать не нужно.</span><button class="btn primary" type="button" data-a="x">Готово</button>' : '<span>Замечание и фото уйдут сами, когда откроешь базу со связью. После отправки фото сотрутся с телефона.</span><button class="btn ry" type="button" data-a="again">Попробовать ещё раз</button><div class="r2"><button class="btn" type="button" data-a="tg">Через Telegram</button><button class="btn" type="button" data-a="x">Закрыть</button></div>'}<span class="re" role="status"></span>`; b.scrollTop = 0; if (note) say(note);
+    b.querySelector("[data-a=x]").onclick = close; if (ok) return;
+    b.querySelector("[data-a=tg]").onclick = () => done("tg");
+    b.querySelector("[data-a=again]").onclick = async e => { e.target.disabled = true; say("Отправляю…", true); const k = await queueRep(s.item).catch(() => false); if (S === s) sent(k, k ? "" : "Пока не получилось. Проверь интернет."); };
+  }
+
   /* окно после отправки */
   function done(st, forceSave) {
     const s = S, n = s.files.length, b = box(); let can = false;
     try { can = !forceSave && n && navigator.canShare && navigator.canShare({ files: s.files }); } catch (e) {}
     const chat = REP().tg, save = `Сохранить фото · ${n} шт.`, cp = '<button class="btn" type="button" data-a="copy">', cl = '<button class="btn" type="button" data-a="x">Закрыть</button>';
-    const head = st === "ok" ? '<span class="rg">✓ Текст отправлен в таблицу</span>' : st === "off" ? '<span class="ro">Сохранено на телефоне</span>' : '<span class="ro">Не удалось отправить текст</span>';
+    const head = st === "ok" ? '<span class="rg">✓ Текст отправлен в таблицу</span>' : st === "off" || st === "net" || st === "tg" ? '<span class="ro">Сохранено на телефоне</span>' : '<span class="ro">Не удалось отправить текст</span>';
     let h = head + `<div class="rn">№ ${s.no}</div>`;
-    if (st === "off") h += "<span>Текст сам уйдёт в таблицу, когда появится связь.</span>";
+    if (st === "off" || st === "net") h += "<span>Текст сам уйдёт в таблицу, когда появится связь.</span>";
     if (st === "bad") h += "<span>Скопируйте текст и отправьте его в Telegram.</span>";
     if (n) h += `<div class="rs">${s.urls.map(u => `<img src="${u}" alt="Фото замечания">`).join("")}</div>`;
     if (n && st === "off") h += `<div class="rw"><b>Фото на потом не сохраняются.</b> Сохраните их сейчас и отправьте в Telegram, когда будет связь.</div><button class="btn ry" type="button" data-a="save">${save}</button><div class="r2">${cp}Скопировать текст</button>${cl}</div>`;
@@ -612,6 +664,206 @@ ${n ? '<label class="rk"><input type="checkbox">Номеров и табличе
   return open;
 })();
 
+/* ---------- скрипт доступа: вторая половина ключа, блокировки, поддержка, панель, уведомления ----------
+   Включается, когда в keys.json есть адрес скрипта (sc). Без него всё работает по-старому. */
+const devName = () => { const u = navigator.userAgent; return (/iPhone/.test(u) ? "iPhone" : /iPad/.test(u) ? "iPad" : /Android/.test(u) ? (/Mobile/.test(u) ? "Телефон Android" : "Планшет Android") : /Windows/.test(u) ? "Компьютер Windows" : /Mac/.test(u) ? "Компьютер Mac" : "Устройство"); };
+async function devId() {
+  let d = lsGet("baza-did") || await kvGet("did");
+  if (!/^[0-9a-f]{32}$/.test(d || "")) d = hex(crypto.getRandomValues(new Uint8Array(16)));
+  lsSet("baza-did", d); if (await kvGet("did") !== d) await kvSet("did", d); return d;
+}
+const devLabel = d => devName() + " " + d.slice(0, 4);
+async function api(sc, body, ms = 25000) {
+  const c = new AbortController(), t = setTimeout(() => c.abort(), ms);
+  try { const r = await fetch(sc, { method: "POST", body: JSON.stringify(body), signal: c.signal, credentials: "omit" }); if (!r.ok) return null; const j = await r.json(); return j && j.s && j.s !== "err" ? j : null; }
+  catch (e) { return null; } finally { clearTimeout(t); }
+}
+const call = (a, o = {}, ms) => SESS && SESS.t ? api(SESS.sc, { a, u: SESS.uid, d: SESS.d, t: SESS.t, kv: SESS.kv, ...o }, ms) : Promise.resolve(null);
+/* логин и пароль человек мог сменить: тогда запись о них лежит в скрипте, а не на сайте */
+async function whoIs(keys, id) {
+  const r = await api(keys.sc, { a: "who", u: id, d: await devId(), kv: keys.kv });
+  if (!r) throw Object.assign(new Error("say"), { say: "Нет связи со скриптом доступа. Проверь интернет и попробуй ещё раз." });
+  if (r.s !== "ok" || !keys.users[r.u]) return null;
+  return { uid: r.u, u: { ...keys.users[r.u], ...(r.c || {}) } };
+}
+async function proofOf(kraw) {
+  const hk = await crypto.subtle.importKey("raw", kraw, { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
+  return new Uint8Array(await crypto.subtle.sign("HMAC", hk, enc.encode("baza-proof")));
+}
+const to64 = u => btoa(String.fromCharCode(...new Uint8Array(u)));
+/* вход: пароль открыл первую половину, вторую даёт скрипт. Сам пароль никуда не отправляется */
+async function secondHalf(keys, uid, kek, first) {
+  const p = to64(await proofOf(kek)), d = await devId();
+  const r = await api(keys.sc, { a: "open", u: uid, d, p, l: devLabel(d), kv: keys.kv });
+  const er = m => Object.assign(new Error("say"), { say: m });
+  if (!r) throw er("Нет связи со скриптом доступа. Проверь интернет и попробуй ещё раз.");
+  if (r.s === "slow") throw er("Слишком много попыток. Попробуй через 10 минут.");
+  if (r.s === "block" || r.s === "wait") throw Object.assign(new Error("lock"), { lock: { uid, d, t: r.t, sc: keys.sc, r } });
+  if (r.s !== "ok" || r.kv !== keys.kv) throw er("Доступ обновляется. Попробуй через 5 минут.");
+  const h = b64(r.h), m = b64(keys.users[uid].d); return { k: first.map((v, i) => v ^ h[i] ^ m[i]), t: r.t, d, sc: keys.sc };
+}
+
+/* ---------- экран «Доступ закрыт» ---------- */
+let LOCK = null, lockTm = 0;
+const left = ms => { const s = Math.max(0, Math.ceil(ms / 1000)), z = n => String(n).padStart(2, "0"), h = Math.floor(s / 3600); return (h ? h + ":" + z(Math.floor(s / 60) % 60) : Math.floor(s / 60)) + ":" + z(s % 60); };
+const ago = t => { if (!t) return "ещё не входил"; const d = new Date(t), n = new Date(), hm = String(d.getHours()).padStart(2, "0") + ":" + String(d.getMinutes()).padStart(2, "0"), k = Math.round((new Date(n.getFullYear(), n.getMonth(), n.getDate()) - new Date(d.getFullYear(), d.getMonth(), d.getDate())) / 864e5); return k === 0 ? "сегодня, " + hm : k === 1 ? "вчера, " + hm : String(d.getDate()).padStart(2, "0") + "." + String(d.getMonth() + 1).padStart(2, "0") + ", " + hm; };
+async function showLock(L) {
+  LOCK = L; L.off = (L.r.now || Date.now()) - Date.now(); await kvSet("lock", { uid: L.uid, d: L.d, t: L.t, sc: L.sc, r: L.r, known: !!L.known });
+  window.REPORT.close(); ["#vLoad", "#vHub", "#frameWrap", "#vLogin"].forEach(s => $(s).hidden = true); $("#frame").srcdoc = ""; $("#vHub").innerHTML = "";
+  for (const s of ["#updBar", "#newsOv"]) { const e = $(s); if (e) e.remove(); }
+  drawLock(); clearInterval(lockTm); let n = 0;
+  lockTm = setInterval(() => {
+    if (!LOCK) return clearInterval(lockTm);
+    const r = LOCK.r, e = $("#lkT"); if (e && r.until > 0) { const m = r.until - Date.now() - LOCK.off; e.textContent = left(m); if (m <= 0 && n > 5) { n = 0; pollLock(); } }
+    if (++n >= 60) { n = 0; if (document.visibilityState === "visible") pollLock(); }
+  }, 1000);
+}
+function drawLock(note) {
+  const r = LOCK.r, perm = r.s === "block" && r.until === -1, v = $("#vLock"), old = $("#lkX"), txt = old ? old.value : "";
+  const H = r.s === "wait" ? ["Ждёт решения", "Администратор увидит запрос на новый телефон. Когда он ответит, этот экран обновится."] : r.s === "no" ? ["Отказано", "Администратор не разрешил это устройство. Повторить запрос можно через сутки."] : r.s === "free" ? ["Чужое устройство", "Для этого логина уже запомнены другие устройства. Если это твой новый телефон, отправь запрос."] : perm ? ["Доступ закрыт", "Вернуть доступ может только администратор."] : [LOCK.known || r.known ? "Доступ на паузе" : "Вход с чужого устройства", "Доступ по этому логину закрыт для всех его устройств. Логин и пароль личные: передавать их нельзя."];
+  v.className = perm ? "perm" : ""; v.hidden = false;
+  v.innerHTML = `<div class="lk"><h1>${H[0]}</h1>${r.s === "block" ? `<div class="lkt" id="lkT">${perm ? "Без срока" : left(r.until - Date.now() - LOCK.off)}</div>` : ""}<p>${H[1]}</p>
+    ${r.s === "block" && !perm && !(LOCK.known || r.known) ? `<p>${r.v >= 2 ? "Это последнее предупреждение. Дальше доступ закроется без срока." : "В следующий раз доступ закроется на 2 часа."}</p>` : ""}
+    ${!(LOCK.known || r.known) && ["block", "free"].includes(r.s) ? (r.asked ? "<p><b>Запрос на новый телефон отправлен.</b></p>" : '<button class="btn" id="lkA">Это мой новый телефон</button>') : ""}
+    <label class="lkf">Написать в поддержку<textarea id="lkX" rows="3" maxlength="400" placeholder="Что случилось?"></textarea></label><button class="btn y" id="lkS">Отправить</button>
+    <p class="s">До 3 сообщений в день. Не пиши пароль и данные объекта.</p><p class="s" id="lkN" role="status"></p>${talk(r.msg)}
+    <button class="btn" id="lkR">Проверить сейчас</button><button class="lnk" id="lkO">Войти под другим логином</button></div>`;
+  $("#lkX").value = txt; if (note) $("#lkN").textContent = note;
+  const send = (a, o) => api(LOCK.sc, { a, u: LOCK.uid, d: LOCK.d, t: LOCK.t, ...o });
+  if ($("#lkA")) $("#lkA").onclick = async e => { e.target.disabled = true; const x = await send("ask", { l: devLabel(LOCK.d) }); if (!LOCK) return; if (!x) return drawLock("Нет связи. Попробуй ещё раз."); await pollLock(); };
+  $("#lkS").onclick = async e => { const x = $("#lkX").value.trim(); if (x.length < 3) { $("#lkN").textContent = "Напиши, что случилось."; return; } e.target.disabled = true; const q = await send("say", { x, i: hex(crypto.getRandomValues(new Uint8Array(4))) }); if (!LOCK) return; if (q && q.s === "ok") { $("#lkX").value = ""; await pollLock("✓ Сообщение отправлено. Ответ появится на этом экране."); } else { drawLock(q && q.s === "many" ? "Сегодня уже отправлено 3 сообщения. Дождись ответа." : "Нет связи. Попробуй ещё раз."); } };
+  $("#lkR").onclick = () => pollLock("Проверено: " + ago(Date.now()));
+  $("#lkO").onclick = async () => { await endLock(); await kvDel("sess"); showLogin(); };
+}
+const talk = m => (m || []).slice().reverse().map(x => `<div class="tk"><span>${esc(x.x)}</span><small>${ago(x.t)}</small>${x.r ? `<b>Ответ: ${esc(x.r)}</b><small>${ago(x.rt)}</small>` : ""}</div>`).join("");
+async function endLock() { clearInterval(lockTm); LOCK = null; await kvDel("lock"); $("#vLock").hidden = true; $("#vLock").innerHTML = ""; }
+async function pollLock(note) {
+  const L = LOCK; if (!L) return; const r = await api(L.sc, { a: "check", u: L.uid, d: L.d, t: L.t }); if (LOCK !== L) return;
+  if (!r) return drawLock("Нет связи. Проверим ещё раз автоматически.");
+  if (r.s === "ok" || r.s === "in" || r.s === "out" || r.s === "gone") {
+    await endLock(); const s = r.s === "ok" && await kvGet("sess");
+    if (s && s.key) return boot();
+    return showLogin(r.s === "gone" ? "Доступ закрыт. Обратись к тому, кто его выдал." : r.s === "out" ? "Войди ещё раз." : "Доступ открыт. Введи логин и пароль.");
+  }
+  L.r = r; L.off = r.now - Date.now(); if (r.known) L.known = true; await kvSet("lock", { uid: L.uid, d: L.d, t: L.t, sc: L.sc, r, known: !!L.known }); drawLock(note);
+}
+/* ответ скрипта для открытой базы: false — база закрыта */
+async function askScript(s) {
+  const r = await call("check"); if (SESS !== s) return true;
+  if (!r) return null;
+  if (r.s === "ok") {
+    s.seen = Date.now(); if (s.keep) await kvSet("sess", s); s.st = r; s.inb = r.inb || 0;
+    try { if (navigator.setAppBadge) s.inb ? navigator.setAppBadge(s.inb) : navigator.clearAppBadge(); } catch (e) {}
+    admCard(); flushRep(); return true;
+  }
+  if (r.s === "block") {
+    const L = { uid: s.uid, d: s.d, t: s.t, sc: s.sc, r, known: true };
+    if (r.until === -1) await wipe(""); else { SESS = null; DATA = null; ME = ""; ROLE = ""; hubMode = "home"; }
+    await showLock(L); return false;
+  }
+  await wipe(r.s === "gone" ? "Доступ закрыт. Обратись к тому, кто его выдал." : "Вход на этом устройстве закончился. Войди ещё раз."); return false;
+}
+
+/* ---------- замечания: очередь с фото на телефоне, пока скрипт не подтвердит ---------- */
+let repBusy = null;
+const toB64 = b => new Promise((r, j) => { const f = new FileReader(); f.onload = () => r(String(f.result).split(",")[1]); f.onerror = j; f.readAsDataURL(b); });
+function flushRep() { return repBusy || (repBusy = (async () => {
+  try {
+    for (const x of (await kvGet("repq")) || []) {
+      if (!SESS || !SESS.t || x.uid !== SESS.uid) continue;
+      const ph = []; for (const p of x.ph) ph.push({ f: await toB64(p.f), s: await toB64(p.s), w: p.w, h: p.h });
+      const r = await call("rep", { no: x.no, sec: x.sec, pl: x.pl, x: x.x, at: x.at, tg: x.tg, ph }, 90000);
+      if (!r || !["ok", "bad"].includes(r.s)) break;
+      await kvSet("repq", ((await kvGet("repq")) || []).filter(z => z.no !== x.no)); if (r.s === "bad") lastBad = x.no;
+    }
+  } catch (e) {} finally { repBusy = null; }
+})()); }
+let lastBad = "";
+async function queueRep(x) { await kvSet("repq", ((await kvGet("repq")) || []).filter(z => z.no !== x.no).concat([x])); await flushRep(); return !((await kvGet("repq")) || []).some(z => z.no === x.no) && lastBad !== x.no; }
+window.addEventListener("online", () => flushRep());
+
+/* ---------- индикатор и панель администратора ---------- */
+function admCard() {
+  const n = (SESS && SESS.inb) || 0, c = $("#admCard"), b = $("#bAdm"); if (b) b.innerHTML = "Админ" + (n ? ` <span class="bdg">${n}</span>` : "");
+  if (!c) return; c.hidden = !(ROLE === "admin" && n); if (!c.hidden) { c.innerHTML = `<div class="ar"><b>Входящие</b><span class="bdg">${n}</span></div><button class="btn primary">Открыть</button>`; c.querySelector("button").onclick = () => openAdm("inbox"); }
+}
+let AD = { tab: "inbox", d: null, u: "", q: "", msg: "" };
+function openAdm(t) { AD = { tab: t || "inbox", d: null, u: "", q: "", msg: "" }; hubMode = "admin"; if (!$("#frameWrap").hidden) closeFrame(); else renderHub(); }
+const stat = p => p.until === -1 ? '<span class="pl r">закрыт без срока</span>' : p.until > Date.now() ? `<span class="pl y">закрыт ещё ${Math.ceil((p.until - Date.now()) / 6e4)} мин</span>` : '<span class="pl g">открыт</span>';
+async function loadAdm() { const me = AD, r = await call("adm", { op: AD.u ? "people" : AD.tab }); if (AD !== me || hubMode !== "admin") return; if (r && r.s === "ok") { AD.d = r; AD.msg = ""; if (AD.tab === "inbox" && !AD.u && SESS) { SESS.inb = r.list.length; } } else AD.msg = "Нет связи со скриптом. Попробуй ещё раз."; drawAdm(); }
+function renderAdm() { drawAdm(); loadAdm(); window.scrollTo(0, 0); }
+function drawAdm() {
+  if (hubMode !== "admin") return; const h = $("#vHub"), D = AD.d, keep = $("#aQ") && document.activeElement === $("#aQ");
+  const p = AD.u && D && D.list.find(x => x.u === AD.u);
+  let b = "";
+  if (!D) b = `<p class="muted">${AD.msg ? "" : "Загружаю…"}</p>`;
+  else if (p) b = person(p, D.lim);
+  else if (AD.tab === "inbox") b = D.list.length ? D.list.map(inItem).join("") : '<div class="ac"><b>Всё разобрано</b><span class="muted">Новых сообщений нет.</span></div>';
+  else if (AD.tab === "people") { const f = D.list.filter(x => x.n.toLowerCase().includes(AD.q.toLowerCase())).sort((a, z) => rank(a) - rank(z) || z.last - a.last); b = `<input type="search" id="aQ" placeholder="Поиск по логину" aria-label="Поиск по логину" value="${esc(AD.q)}">` + f.map(x => `<button class="ac tap" data-p="${x.u}"><span class="ar"><b>${esc(x.n)}</b>${stat(x)}</span><span class="muted">${x.last ? "Вход: " + ago(x.last) + " · " : "Ещё не входил · "}устройств ${x.dev.length} · нарушений ${x.v}</span></button>`).join(""); }
+  else b = D.list.length ? D.list.map(x => `<div class="ac"><div class="ar"><b>${esc(x[3])}</b><span class="muted">${esc(x[0])}</span></div><span>${esc(x[2])}. ${esc(x[4])}</span><span class="muted">Сделал: ${esc(x[1])}</span></div>`).join("") : '<p class="muted">Пока пусто.</p>';
+  h.innerHTML = `<div class="hd"><div class="hbar"><button class="btn ghost slim" id="aBack">${p ? "← Люди" : "← На главную"}</button></div><h1 class="ah">${p ? esc(p.n) : { inbox: "Входящие", people: "Люди", hist: "История" }[AD.tab]}</h1><p>${p ? "Нарушений: " + p.v : AD.tab === "hist" ? "Последние 50 записей, остальное в таблице" : "Администратор"}</p></div>
+    ${p ? "" : `<div class="atabs" role="group">${[["inbox", "Входящие"], ["people", "Люди"], ["hist", "История"]].map(([k, t]) => `<button data-t="${k}" aria-pressed="${k === AD.tab}">${t}${k === "inbox" && SESS && SESS.inb ? " " + SESS.inb : ""}</button>`).join("")}</div>`}
+    <p class="amsg" role="status">${esc(AD.msg)}</p><div class="alist">${b}</div>${p ? "" : '<button class="btn slim" id="aOld">Журнал и метка на скриншоте</button>'}`;
+  $("#aBack").onclick = () => { if (AD.u) { AD.u = ""; AD.pw = null; AD.tab = "people"; AD.msg = ""; drawAdm(); } else { hubMode = "home"; renderHub(); } };
+  if ($("#aOld")) $("#aOld").onclick = renderAdmin;
+  h.querySelectorAll("[data-t]").forEach(x => x.onclick = () => { AD = { tab: x.dataset.t, d: null, u: "", q: "", msg: "" }; renderAdm(); });
+  h.querySelectorAll("[data-p]").forEach(x => x.onclick = () => { AD.u = x.dataset.p; AD.pw = null; AD.msg = ""; drawAdm(); window.scrollTo(0, 0); });
+  h.querySelectorAll("[data-op]").forEach(x => x.onclick = () => admDo(x));
+  if ($("#aQ")) { $("#aQ").oninput = e => { AD.q = e.target.value; drawAdm(); }; if (keep) { const e = $("#aQ"); e.focus(); e.setSelectionRange(e.value.length, e.value.length); } }
+}
+const rank = p => p.until === -1 ? 0 : p.until > Date.now() ? 1 : p.req.length ? 2 : 3;
+const bt = (op, t, o = {}, c = "") => `<button class="btn ${c}" data-op="${op}" ${Object.entries(o).map(([k, v]) => `data-${k}="${esc(v)}"`).join(" ")}>${t}</button>`;
+function inItem(x) {
+  const w = { w: x.u, i: x.i };
+  if (x.k === "req") { const full = x.st.dev.length >= AD.d.lim; return `<div class="ac"><div class="ar"><b>${esc(x.n0)}: новый телефон</b><span class="pl y">ждёт</span></div><span>${esc(x.x)}. Занято ${x.st.dev.length} из ${AD.d.lim}. <span class="muted">${ago(x.t)}</span></span>${full ? `<label class="small">Вместо какого разрешить?<select class="adr">${x.st.dev.slice().sort((a, b) => a.last - b.last).map(d => `<option value="${esc(d.i)}">${esc(d.l)} · был ${ago(d.last)}</option>`).join("")}</select></label>` : ""}<div class="a2">${bt("allow", "Разрешить", w, "y")}${bt("deny", "Отказать", w)}</div></div>`; }
+  if (x.k === "sup") return `<div class="ac"><div class="ar"><b>${esc(x.n0)} пишет</b>${stat(x.st)}</div><span>${esc(x.x)}</span><span class="muted">${ago(x.t)}</span><textarea class="atx" rows="2" maxlength="400" placeholder="Ответ" aria-label="Ответ"></textarea><div class="a2">${bt("reply", "Ответить", w, "y")}${bt("read", "Прочитано", { ...w, k: "sup" })}</div>${x.st.until === -1 || x.st.until > Date.now() ? bt("forgive", "Простить и открыть доступ", w) : ""}</div>`;
+  const S = (DATA.report || {}).sheet; return `<div class="ac"><div class="ar"><b>№ ${esc(x.i)} · замечание</b><span class="pl y">новое</span></div><span>${esc(x.n0)}, ${esc(x.x)}</span><span class="muted">${x.n ? x.n + " фото · " : ""}${ago(x.t)}</span><div class="a2">${S ? `<a class="btn" href="${esc(S)}" target="_blank" rel="noopener">Открыть в таблице</a>` : ""}${bt("read", "Прочитано", { ...w, k: "rep" })}</div></div>`;
+}
+function person(p, lim) {
+  const w = { w: p.u }, shut = p.until === -1 || p.until > Date.now(), adm = p.r === "admin";
+  const row = (a, b) => `<div class="ln"><b>${a}</b><span>${b}</span></div>`;
+  return `<div class="ac"><b>Логин и пароль</b><div>${row("Логин", esc(p.l))}${p.was ? row("Был", esc(p.was)) + row("Сменил логин", ago(p.lt)) : ""}${p.pt ? row(p.by === "admin" ? "Пароль выдан" : "Сменил пароль", ago(p.pt)) : ""}${row("Пароль", AD.pw && AD.pw.u === p.u ? `<code>${esc(AD.pw.v)}</code>` : p.own ? "••••-••••-••••" : "не менялся, из списка")}</div>${p.own ? bt("pass", "Показать пароль", w) : ""}${bt("reset", "Выдать новый пароль", w)}<span class="muted">Нужен код администратора.</span></div>
+    <div class="ac"><div class="ar"><b>Доступ</b>${stat(p)}</div><span class="muted">${p.last ? "Последний вход: " + ago(p.last) : "Ещё не входил"}</span></div>
+    <div class="ac"><b>Устройства, ${p.dev.length} из ${lim}</b>${p.dev.map(d => `<div class="ar"><span>${esc(d.l)}<br><span class="muted">${d.last ? "был " + ago(d.last) : "ещё не входил"}</span></span>${bt("unbind", "Отвязать", { ...w, i: d.i }, "slim")}</div>`).join("") || '<span class="muted">Пока нет.</span>'}</div>
+    ${adm ? '<p class="muted">Доступ администратора отсюда не закрывается, чтобы ты не остался без входа.</p>' : `<div class="ac"><b>Закрыть доступ</b><div class="a3">${bt("close", "30 мин", { ...w, min: 30 })}${bt("close", "2 часа", { ...w, min: 120 })}${bt("close", "Без срока", { ...w, min: -1 }, "r")}</div></div>`}
+    ${shut ? bt("open", "Открыть доступ сейчас", w, "y") : ""}${p.v ? bt("forgive", "Простить нарушение", w) : ""}
+    ${adm ? "" : bt("outall", "Выйти со всех устройств", w, "r") + '<p class="muted">Для красных кнопок нужен код администратора.</p>'}`;
+}
+async function admDo(x) {
+  const d = x.dataset, o = { op: d.op, w: d.w, i: d.i, k: d.k, min: d.min }, card = x.closest(".ac"), me = AD;
+  if (d.op === "allow" && card.querySelector(".adr")) o.drop = card.querySelector(".adr").value;
+  if (d.op === "reply") { o.x = card.querySelector(".atx").value.trim(); if (!o.x) { AD.msg = "Напиши ответ."; $(".amsg").textContent = AD.msg; card.querySelector(".atx").focus(); return; } }
+  if (["outall", "pass", "reset"].includes(d.op) || d.min === "-1") { o.code = await askCode({ outall: "Выйти со всех устройств", pass: "Показать пароль", reset: "Выдать новый пароль" }[d.op] || "Закрыть без срока"); if (!o.code) return; }
+  $("#vHub").querySelectorAll("[data-op]").forEach(b => b.disabled = true); $(".amsg").textContent = "Выполняю…";
+  if (d.op === "reset") try {
+    const p = AD.d.list.find(z => z.u === d.w), k = await (await fetch("keys.json?t=" + Date.now(), { cache: "no-store" })).json(), [iv, ct] = k.users[d.w].x.split(".");
+    const half = new Uint8Array(await crypto.subtle.decrypt({ name: "AES-GCM", iv: b64(iv) }, SESS.key, b64(ct))); o.pw = genPass(); Object.assign(o, await sealPass(o.pw, { k: to64(half), n: p.n, r: p.r }));
+  } catch (e) { AD.msg = "Не получилось. Проверь интернет и попробуй ещё раз."; return drawAdm(); }
+  const r = await call("adm", o); if (AD !== me || hubMode !== "admin") return;
+  if (r && r.s === "ok" && d.op === "pass") AD.pw = { u: d.w, v: r.pw || "нет" };
+  if (r && r.s === "ok" && d.op === "reset") AD.pw = { u: d.w, v: o.pw };
+  AD.msg = !r ? "Нет связи. Действие могло не выполниться, проверь в истории." : r.s === "ok" ? "✓ Готово" : r.s === "code" ? "Неверный код." : r.s === "slow" ? "Слишком много неверных кодов. Подожди час." : r.s === "full" ? "Выбери, какое устройство отвязать." : "Не получилось.";
+  const m = AD.msg, z = await call("adm", { op: AD.u ? "people" : AD.tab }); if (AD !== me || hubMode !== "admin") return;
+  if (z && z.s === "ok") { AD.d = z; if (AD.tab === "inbox" && !AD.u) SESS.inb = z.list.length; } AD.msg = m; drawAdm();
+}
+function askCode(t) { return new Promise(res => {
+  const o = document.createElement("div"); o.id = "codeOv"; o.innerHTML = `<form class="panel" role="dialog" aria-modal="true" aria-label="Код администратора"><b>${t}</b><label class="f">Код администратора<input type="password" inputmode="numeric" autocomplete="off" maxlength="6"></label><div class="a2"><button class="btn r" type="submit">Подтвердить</button><button class="btn" type="button">Отмена</button></div></form>`;
+  document.body.appendChild(o); const i = o.querySelector("input"), end = v => { o.remove(); res(v); }; i.focus(); o.querySelector("[type=button]").onclick = () => end(""); o.querySelector("form").onsubmit = e => { e.preventDefault(); end(i.value.trim()); };
+}); }
+
+/* ---------- уведомления в шторке ---------- */
+const pushCan = () => "serviceWorker" in navigator && "PushManager" in window && "Notification" in window;
+const iosTab = () => /iPhone|iPad/.test(navigator.userAgent) && !(navigator.standalone || matchMedia("(display-mode: standalone)").matches);
+async function pushSet(p, test) {
+  const reg = await navigator.serviceWorker.ready; let s = await reg.pushManager.getSubscription();
+  if (!p) { const r = await call("sub", { off: 1 }); if (s) await s.unsubscribe().catch(() => {}); return !!r; }
+  if (!s) { const k = atob(SESS.vp.replace(/-/g, "+").replace(/_/g, "/")); s = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: Uint8Array.from(k, c => c.charCodeAt(0)) }); }
+  const r = await call("sub", { e: s.endpoint, upd: p.upd, sup: p.sup, test }); return !!r && r.s === "ok";
+}
+/* нажали на уведомление */
+function goTo(g) { if (!SESS || !SESS.t) return; if (["inbox", "people"].includes(g) && ROLE === "admin") openAdm(g); else if (g === "support") { hubMode = "set"; setPage = "help"; $("#frameWrap").hidden ? renderHub() : closeFrame(); } else if (g === "news") showNews(false); }
+if ("serviceWorker" in navigator) navigator.serviceWorker.addEventListener("message", e => { if (e.data && e.data.go) checkAccess().then(ok => ok && goTo(e.data.go)); });
+
 
 if ("serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost")) {
   try { navigator.serviceWorker.register("sw.js"); } catch (e) {}
@@ -641,16 +893,19 @@ async function loadData(key, onp, saved) {
 async function userId(login) { return hex(await crypto.subtle.digest("SHA-256", enc.encode("baza-v1|" + login.trim().toLowerCase()))); }
 async function unlock(login, pass) {
   const keys = KEYINFO || (KEYINFO = await loadKeys());
-  const u = keys.users[await userId(login)];
+  let uid = await userId(login), u = keys.users[uid];
+  if (keys.sc) { const w = await whoIs(keys, uid); u = w && w.u; if (w) uid = w.uid; }
   // одинаковая работа и для несуществующего логина, чтобы по времени нельзя было понять, есть ли он
   const salt = u ? b64(u.s) : crypto.getRandomValues(new Uint8Array(16));
-  const base = await crypto.subtle.importKey("raw", enc.encode(pass), "PBKDF2", false, ["deriveKey"]);
-  const kek = await crypto.subtle.deriveKey({ name: "PBKDF2", hash: "SHA-256", salt, iterations: keys.it || ITER }, base, { name: "AES-GCM", length: 256 }, false, ["decrypt"]);
+  const base = await crypto.subtle.importKey("raw", enc.encode(pass), "PBKDF2", false, ["deriveBits"]);
+  const kraw = await crypto.subtle.deriveBits({ name: "PBKDF2", hash: "SHA-256", salt, iterations: keys.it || ITER }, base, 256);
+  const kek = await crypto.subtle.importKey("raw", kraw, "AES-GCM", false, ["decrypt"]);
   if (!u) throw new Error("bad");
   let inner;
   try { inner = JSON.parse(dec.decode(await crypto.subtle.decrypt({ name: "AES-GCM", iv: b64(u.i) }, kek, b64(u.w)))); } catch (e) { throw new Error("bad"); }
-  const key = await crypto.subtle.importKey("raw", b64(inner.k), { name: "AES-GCM" }, false, ["decrypt"]);
-  return { key, name: inner.n, role: inner.r || "", kv: keys.kv, uid: await userId(login) };
+  const sc = keys.sc ? await secondHalf(keys, uid, kraw, b64(inner.k)) : null;
+  const key = await crypto.subtle.importKey("raw", sc ? sc.k : b64(inner.k), { name: "AES-GCM" }, false, ["decrypt"]);
+  return { key, name: inner.n, role: inner.r || "", kv: keys.kv, uid, login: login.trim().toLowerCase(), ...(sc ? { t: sc.t, d: sc.d, sc: sc.sc, vp: keys.vp } : {}) };
 }
 
 /* ---------- проверка доступа: снятый доступ или новый ключ закрывают базу и стирают копию с телефона ---------- */
@@ -673,9 +928,11 @@ async function checkAccess() {
   if (k && k.users && k.kv) {
     if (!k.users[s.uid]) { await wipe("Доступ закрыт. Обратись к тому, кто его выдал."); return false; }
     if (k.kv !== s.kv) { await wipe("Доступ обновлён. Войди ещё раз."); return false; }
-    s.seen = Date.now(); if (s.keep) await kvSet("sess", s);
-    return true;
+    if (k.sc && !s.t) { await wipe("Доступ обновлён. Войди ещё раз."); return false; }
+    if (!s.sc) { s.seen = Date.now(); if (s.keep) await kvSet("sess", s); return true; }
   }
+  // отметку «проверено» при включённом скрипте ставит только его ответ
+  if (s.sc) { const a = await askScript(s); if (a !== null) return a; }
   if (Date.now() - (s.seen || 0) > OFF_DAYS * 864e5) { $("#vHub").hidden = true; $("#frameWrap").hidden = true; $("#vLoad").hidden = false; LOADER.fail(); $("#ldE b").textContent = "Нужна связь"; $("#ldE p").textContent = "База не проверяла доступ больше " + OFF_DAYS + " дней. Подключись к интернету один раз."; $("#ldR").onclick = () => location.reload(); return false; }
   return true;
 }
@@ -689,6 +946,7 @@ function devTag() {
 /* ---------- boot ---------- */
 const onLoad = (got, total) => LOADER.set(got / Math.max(total || 9.6e6, got) * .92);
 async function boot() {
+  const lk = await kvGet("lock"); if (lk) { await showLock(lk); return pollLock(); }
   const saved = await kvGet("sess");
   if (saved && saved.key) {
     LOADER.start();
@@ -722,15 +980,16 @@ $("#fLogin").addEventListener("submit", async e => {
     const s = await unlock(l, p);
     LOADER.start(); $("#vLogin").hidden = true; $("#vLoad").hidden = false;
     DATA = await loadData(s.key, onLoad); ME = s.name; ROLE = s.role;
-    SESS = { key: s.key, name: s.name, role: s.role, kv: s.kv, uid: s.uid, seen: Date.now(), keep: $("#iRem").checked };
+    SESS = { ...s, seen: Date.now(), keep: $("#iRem").checked };
     if (SESS.keep) await kvSet("sess", SESS); else await kvDel("sess");
     logEvent("вход", "", "", "вход по паролю" + devTag());
     $("#iPass").value = "";
     await LOADER.finish();
-    showHub();
+    showHub(); if (SESS.sc) checkAccess();
   } catch (err) {
-    $("#vLoad").hidden = true; $("#vLogin").hidden = false;
-    $("#eLogin").textContent = err.message === "bad" ? "Неверный логин или пароль." : "Не удалось загрузить данные. Проверь интернет и попробуй ещё раз.";
+    if (err.lock) { $("#iPass").value = ""; await kvDel("sess"); await showLock(err.lock); return; }
+    $("#vLoad").hidden = true; $("#vLogin").hidden = false; KEYINFO = null;
+    $("#eLogin").textContent = err.say ? err.say : err.message === "bad" ? "Неверный логин или пароль." : "Не удалось загрузить данные. Проверь интернет и попробуй ещё раз.";
   } finally { $("#bLogin").disabled = false; $("#bLogin").textContent = "Войти"; }
 });
 
@@ -835,28 +1094,33 @@ function showHub() {
   renderHub();
   if (unseenCount() > 0 && !$("#newsOv")) setTimeout(() => showNews(true), 300);
   setTimeout(checkUpd, 1500);
+  const g = new URLSearchParams(location.search).get("go"); if (g) { history.replaceState(null, "", location.pathname); goTo(g); }
 }
+const newReply = () => ((SESS.st || {}).msg || []).some(m => (m.rt || 0) > +(lsGet("baza-rseen") || 0));
 function renderHub() {
   const h = $("#vHub");
   if (hubMode === "sprav") return renderSprav();
-  if (hubMode === "admin" && ROLE === "admin") return renderAdmin();
+  if (hubMode === "admin" && ROLE === "admin") return SESS && SESS.t ? renderAdm() : renderAdmin();
+  if (hubMode === "set") return renderSet();
   let m = 0, tot = 0, er = 0;
   DATA.sections.forEach(s => { const x = progress(s); if (x != null && s.html) { m += x; tot += s.total; er += errCount(s); } });
   h.innerHTML = `
     <div class="hd pipes hub"><div class="pipe"></div><div class="pipe2"></div>
-      <div class="hbar"><span class="eyebrow">● ${esc(ME ? "Доступ: " + ME : "Газовый промысел")}</span>${THEME_SW()}</div>
+      <div class="hbar"><span class="eyebrow">● ${esc(ME ? "Доступ: " + ME : "Газовый промысел")}</span></div>
       <h1><svg class="wm" viewBox="0 0 5221 810" role="img" aria-label="На режиме"><path fill="currentColor" d="M0 810V0H179V328H215V456H179V810ZM269 456V328H305V0H484V810H305V456H269ZM618 810 771 0 846 0V425L831 532H846V639H815L787 810ZM900 532H917L900 403V0H975L1126 810H961L934 639H900V532ZM1498 810V0L1691 0V126H1677V341H1691V466H1677V810ZM1745 341Q1772 340 1787 329Q1804 317 1810 293Q1815 269 1815 232Q1815 201 1810 178Q1806 154 1789 140Q1774 128 1745 126V0H1770Q1843 0 1890 28Q1937 55 1960 108Q1983 160 1983 235Q1983 329 1952 379Q1921 428 1868 447Q1815 466 1749 466H1745V341ZM2119 810V0L2264 0V810ZM2318 810V689H2485V810H2318ZM2318 122V0H2483V122H2318ZM2318 447V323H2439V447H2318ZM2562 810 2732 403 2566 0H2733L2823 242V548L2722 810ZM3084 242 3174 0H3341L3175 403L3345 810H3185L3084 548V242ZM2877 417V379H2882V0H3024V379H3030V417H3024V810H2882V417H2877ZM3806 14 3812 0H3928V810H3806V14ZM3464 810V0L3586 0V780L3573 810ZM3640 659V385L3752 135V410L3640 659ZM4098 810 4112 0H4304L4366 328V810H4339L4239 267L4227 810ZM4420 810V339L4489 0H4674L4688 810H4561L4546 271L4452 810H4420ZM4855 810V0L5000 0V810ZM5054 810V689H5221V810H5054ZM5054 122V0H5219V122H5054ZM5054 447V323H5175V447H5054Z"/></svg></h1>
       <p>Тренажёр оператора по добыче газа</p>
       <div class="hstats"><div><b>${m}<small>/${tot}</small></b><span>освоено</span></div><div><b style="color:${er ? "#FF6B5E" : "#fff"}">${er}</b><span>в ошибках</span></div><div><b style="color:#FFC400">${streak()}</b><span>дней подряд</span></div></div>
     </div>
     <input type="search" id="iQ" placeholder="Поиск: ОПО, наряд-допуск, УДК…" value="${esc(query)}" aria-label="Поиск по базе">
+    <div id="admCard" class="ac" hidden></div>
     <div id="hubBody"></div>
-    <div class="hubfoot"><button class="btn slim" id="bNews">Что нового${unseenCount() ? '<span class="dot"></span>' : ""}</button>${ROLE === "admin" ? `<button class="btn slim" id="bAdm">Админ</button>` : ""}<button class="btn slim" id="bOut">Выйти</button></div>
+    <div class="hubfoot"><button class="btn slim" id="bSet">Настройки${SESS && SESS.t && newReply() ? '<span class="dot"></span>' : ""}</button><button class="btn slim" id="bNews">Что нового${unseenCount() ? '<span class="dot"></span>' : ""}</button>${ROLE === "admin" ? `<button class="btn slim" id="bAdm">Админ</button>` : ""}</div>
     <p class="small muted">Обновлено: ${esc(DATA.built || "")}<br>Прогресс тестов хранится только на этом устройстве.</p>`;
   THEME_BIND(h);
   if ($("#bAdm")) $("#bAdm").onclick = () => { hubMode = "admin"; renderHub(); };
+  $("#bSet").onclick = () => { hubMode = "set"; setPage = ""; stMsg = ""; renderHub(); window.scrollTo(0, 0); };
+  admCard();
   $("#bNews").onclick = () => showNews(false);
-  $("#bOut").onclick = async () => { await kvDel("sess"); SESS = null; DATA = null; ME = ""; ROLE = ""; hubMode = "home"; query = ""; showLogin(); };
   $("#iQ").oninput = e => { query = e.target.value; renderHubBody(); };
   renderHubBody();
 }
@@ -918,8 +1182,106 @@ function renderSprav() {
   window.scrollTo(0, 0);
 }
 
+/* ---------- «Настройки»: уведомления, оформление, логин и пароль, данные, помощь ---------- */
+let setPage = "", stMsg = "", newPass = null;
+const PW = "abcdefghjkmnpqrstuvwxyz23456789";
+function genPass() { let s = ""; while (s.length < 14) { const v = crypto.getRandomValues(new Uint8Array(1))[0]; if (v >= 248) continue; s += PW[v % 31]; if (s.length === 4 || s.length === 9) s += "-"; } return s; }
+const kdf = async (pass, salt) => crypto.subtle.deriveBits({ name: "PBKDF2", hash: "SHA-256", salt, iterations: ITER }, await crypto.subtle.importKey("raw", enc.encode(pass), "PBKDF2", false, ["deriveBits"]), 256);
+/* новый пароль закрывает ту же половину ключа */
+async function sealPass(pass, inner) {
+  const s = crypto.getRandomValues(new Uint8Array(16)), i = crypto.getRandomValues(new Uint8Array(12)), raw = await kdf(pass, s);
+  const w = await crypto.subtle.encrypt({ name: "AES-GCM", iv: i }, await crypto.subtle.importKey("raw", raw, "AES-GCM", false, ["encrypt"]), enc.encode(JSON.stringify(inner)));
+  return { s: to64(s), i: to64(i), wr: to64(w), h: to64(await crypto.subtle.digest("SHA-256", await proofOf(raw))) };
+}
+/* проверка текущего пароля прямо на телефоне */
+async function checkPass(pass) {
+  const k = await (await fetch("keys.json?t=" + Date.now(), { cache: "no-store" })).json(), id = SESS.login ? await userId(SESS.login) : SESS.uid;
+  let me = await whoIs(k, id); if (!me || me.uid !== SESS.uid) me = await whoIs(k, SESS.uid); if (!me) return null;
+  const raw = await kdf(pass, b64(me.u.s));
+  try { return { inner: JSON.parse(dec.decode(await crypto.subtle.decrypt({ name: "AES-GCM", iv: b64(me.u.i) }, await crypto.subtle.importKey("raw", raw, "AES-GCM", false, ["decrypt"]), b64(me.u.w)))), p: to64(await proofOf(raw)) }; } catch (e) { return null; }
+}
+/* размер текста */
+const SZ = { "": 1, l: 1.12, xl: 1.25 };
+function SIZE_APPLY(doc) { const z = SZ[lsGet("baza-size") || ""] || 1; try { doc.documentElement.dataset.size = lsGet("baza-size") || ""; doc.documentElement.style.setProperty("--tz", z); } catch (e) {} }
+window.SIZE_APPLY = SIZE_APPLY; SIZE_APPLY(document);
+
+function sure(t, x, yes) { return new Promise(res => {
+  const o = document.createElement("div"); o.id = "codeOv"; o.innerHTML = `<form class="panel" role="dialog" aria-modal="true" aria-label="${t}"><b>${t}</b><p>${x}</p><div class="a2"><button class="btn r" type="submit">${yes}</button><button class="btn" type="button">Отмена</button></div></form>`;
+  document.body.appendChild(o); const end = v => { o.remove(); res(v); }; o.querySelector("[type=button]").onclick = () => end(false); o.querySelector("form").onsubmit = e => { e.preventDefault(); end(true); }; o.querySelector("[type=button]").focus();
+}); }
+async function signOut() { if (SESS && SESS.st && SESS.st.push) await Promise.race([pushSet(null).catch(() => {}), new Promise(r => setTimeout(r, 4000))]); await kvDel("sess"); SESS = null; DATA = null; ME = ""; ROLE = ""; hubMode = "home"; query = ""; showLogin(); }
+
+function renderSet() {
+  const h = $("#vHub"), on = SESS && SESS.t, back = setPage ? "← Настройки" : "← На главную";
+  const T = { "": ["Настройки", "На этом устройстве"], cred: ["Логин и пароль", "Понадобится текущий пароль"], pass: ["Новый пароль", "Запиши его или сохрани в телефоне"], help: ["Поддержка", "Ответит администратор"], home: ["Экран «Домой»", "Чтобы открывать как приложение"] }[setPage];
+  h.innerHTML = `<div class="hd"><div class="hbar"><button class="btn ghost slim" id="sB">${back}</button></div><h1 class="ah">${T[0]}</h1><p>${T[1]}</p></div><p class="amsg" role="status">${esc(stMsg)}</p><div class="alist">${{ "": setMain, cred: setCred, pass: setNew, help: setHelp, home: setHome }[setPage](on)}</div>`;
+  $("#sB").onclick = () => { stMsg = ""; newPass = null; if (setPage) { setPage = setPage === "pass" ? "cred" : ""; renderSet(); } else { hubMode = "home"; renderHub(); } };
+  THEME_BIND(h);
+  h.querySelectorAll("[data-go]").forEach(x => x.onclick = () => { stMsg = ""; setPage = x.dataset.go; renderSet(); window.scrollTo(0, 0); });
+  h.querySelectorAll("[data-sz]").forEach(x => x.onclick = () => { lsSet("baza-size", x.dataset.sz); SIZE_APPLY(document); renderSet(); });
+  if (setPage === "") bindMain(h); if (setPage === "cred") bindCred(h); if (setPage === "pass") bindNew(h); if (setPage === "help") bindHelp(h);
+}
+const ln = (a, b) => `<div class="ln"><b>${a}</b><span>${b}</span></div>`, nav = (go, t, dot) => `<button class="ln nav" data-go="${go}"><b>${t}${dot ? '<span class="dot"></span>' : ""}</b><span aria-hidden="true">›</span></button>`;
+function setMain(on) {
+  const z = lsGet("baza-size") || "", days = SESS ? Math.max(0, OFF_DAYS - Math.floor((Date.now() - (SESS.seen || 0)) / 864e5)) : 0, dev = (SESS && SESS.st && SESS.st.dev) || [];
+  return `${on ? setPush() : ""}
+    <div class="ac"><b class="big">Оформление</b><span class="muted">Тема</span><div class="sg">${[["", "Авто"], ["light", "Светлая"], ["dark", "Тёмная"]].map(([k, t]) => `<button data-th="${k}">${t}</button>`).join("")}</div><span class="muted">Размер текста</span><div class="sg">${[["", "Обычный"], ["l", "Крупный"], ["xl", "Большой"]].map(([k, t]) => `<button data-sz="${k}" aria-pressed="${k === z}">${t}</button>`).join("")}</div></div>
+    <div class="ac"><b class="big">Мой доступ</b><div>${ln("Логин", esc((SESS && SESS.login) || ME))}${on ? ln("Это устройство", esc(devLabel(SESS.d))) + (dev.length ? ln("Мои устройства", dev.length + " из " + SESS.st.lim) : "") + nav("cred", "Сменить логин или пароль") : ""}</div><button class="btn" id="sOut">Выйти на этом устройстве</button></div>
+    <div class="ac"><b class="big">Данные</b><div>${ln("Версия базы", esc(String(DATA.built || "").replace(/ г\.$/, "")))}${SESS && SESS.keep ? ln("Без связи откроется ещё", days + "&nbsp;дн.") : ""}</div><button class="btn" id="sUpd">Проверить обновление</button><button class="btn r" id="sRst">Сбросить мой прогресс</button></div>
+    <div class="ac"><b class="big">Помощь</b><div>${on && ROLE !== "admin" ? nav("help", "Написать в поддержку", newReply()) : ""}<button class="ln nav" id="sNews"><b>Что нового</b><span aria-hidden="true">›</span></button>${nav("home", "Как добавить на экран «Домой»")}</div></div>`;
+}
+function setPush() {
+  const adm = ROLE === "admin", st = SESS.st || {}, ok = st.push && pushCan() && Notification.permission === "granted", w = x => `<div class="ac"><b class="big">Уведомления</b>${x}</div>`;
+  const sw = (k, t, d) => `<label class="nsw"><span><b>${t}</b><br><span class="muted">${d}</span></span><input type="checkbox" role="switch" data-k="${k}" ${st.push[k] ? "checked" : ""}></label>`;
+  if (iosTab()) return w('<span>Сначала добавь приложение на экран «Домой», открой его с новой иконки и вернись сюда.</span><button class="btn" data-go="home">Как это сделать</button>');
+  if (!pushCan()) return w('<span class="muted">Этот браузер не умеет присылать уведомления. На Android открой приложение в Chrome.</span>');
+  if (Notification.permission === "denied") return w("<span>Запрещены в телефоне. Открой настройки телефона, найди «На режиме» или браузер и разреши уведомления.</span>");
+  if (!ok) return w(`<span>${adm ? "Просьбы, новые устройства, блокировки, замечания, обновления." : "Сообщим о выходе обновлений и об ответах поддержки. Рекламы нет."}</span><button class="btn primary" id="ntOn">Включить</button>`);
+  return w((adm ? '<b class="okc">✓ Включены, приходит всё</b><span>Новые устройства, просьбы, блокировки, замечания, поддержка, обновления.</span>' : sw("upd", "Обновления", "Вечером, если за день что-то вышло. Важные сразу") + sw("sup", "Поддержка и доступ", "Ответы и открытие доступа")) + '<button class="btn" id="ntT">Проверить уведомление</button>');
+}
+function bindMain(h) {
+  const act = async (p, test, ok) => { h.querySelectorAll("button,input").forEach(b => b.disabled = true); let r = false; try { r = await pushSet(p, test); } catch (e) {} if (r && SESS && SESS.st) SESS.st.push = p; stMsg = r ? ok : "Не получилось. Проверь интернет и попробуй ещё раз."; if (hubMode === "set" && !setPage) renderSet(); };
+  if ($("#ntOn")) $("#ntOn").onclick = async () => { const p = await Notification.requestPermission(); if (p !== "granted") { stMsg = ""; return renderSet(); } if (!SESS.st) await checkAccess(); act({ upd: 1, sup: 1 }, 1, "Сейчас придёт пробное уведомление."); };
+  if ($("#ntT")) $("#ntT").onclick = () => act(SESS.st.push, 1, "Отправлено. Уведомление придёт в шторку.");
+  h.querySelectorAll("[data-k]").forEach(x => x.onchange = () => { const p = { ...SESS.st.push, [x.dataset.k]: x.checked ? 1 : 0 }; act(p, 0, "Сохранено."); });
+  $("#sOut").onclick = async () => { if (await sure("Выйти?", "Чтобы открыть базу снова, понадобятся логин, пароль и интернет.", "Выйти")) signOut(); };
+  $("#sNews").onclick = () => showNews(false);
+  $("#sUpd").onclick = async e => { e.target.disabled = true; let j = null; try { j = await (await fetch("version.json?t=" + Date.now(), { cache: "no-store" })).json(); } catch (x) {} if (hubMode !== "set") return; if (j && j.v !== DATA.build) { updShown = false; const o = $("#updBar"); if (o) o.remove(); await checkUpd(); stMsg = "Вышло обновление. Нажми «Обновить» внизу экрана."; } else stMsg = j ? "У тебя последняя версия." : "Нет связи. Попробуй позже."; renderSet(); window.scrollTo(0, 0); };
+  $("#sRst").onclick = async () => { if (!(await sure("Сбросить прогресс?", "Освоенные вопросы и ошибки на этом устройстве сотрутся. Вернуть их будет нельзя.", "Сбросить"))) return; try { DATA.sections.forEach(s => s.key && localStorage.removeItem(s.key)); ["ot-bil-v1", "baza-last"].forEach(k => localStorage.removeItem(k)); } catch (e) {} stMsg = "Прогресс сброшен."; renderSet(); window.scrollTo(0, 0); };
+}
+/* смена логина и пароля */
+const fPass = id => `<label class="f">Текущий пароль<input type="password" id="${id}" autocomplete="current-password" autocapitalize="none"></label>`;
+const setCred = () => `<form class="ac" id="cL"><b class="big">Сменить логин</b><label class="f">Новый логин<input type="text" id="cN" maxlength="20" autocomplete="off" autocapitalize="none" spellcheck="false"></label><span class="muted">От 3 до 20 знаков: буквы, цифры, точка, дефис.</span>${fPass("cP1")}<button class="btn primary">Сменить логин</button></form>
+  <form class="ac" id="cP"><b class="big">Сменить пароль</b><span class="muted">Новый пароль создаст приложение.</span>${fPass("cP2")}<button class="btn primary">Получить новый пароль</button></form><p class="muted">Логин и пароль видит администратор. На других твоих устройствах нужно будет войти заново.</p>`;
+async function busyForm(f, fn) { const b = f.querySelector("button"), t = b.textContent; b.disabled = true; b.textContent = "Проверяю…"; $(".amsg").textContent = ""; let m = ""; try { m = await fn(); } catch (e) { m = e.say || "Нет связи. Ничего не изменилось."; } if (hubMode !== "set" || !b.isConnected) return; b.disabled = false; b.textContent = t; if (m) { $(".amsg").textContent = m; window.scrollTo(0, 0); } }
+const credErr = r => !r ? "Нет ответа. Возможно, данные уже сменились: проверь вход на другом устройстве или спроси администратора." : { busy: "Такой логин уже занят.", same: "Это твой нынешний логин.", pass: "Неверный текущий пароль.", slow: "Слишком много попыток. Подожди 10 минут." }[r.s] || "Не получилось. Проверь логин и попробуй ещё раз.";
+function bindCred() {
+  $("#cL").onsubmit = e => { e.preventDefault(); busyForm(e.target, async () => {
+    const l = $("#cN").value.trim().toLowerCase(); if (!/^[a-zа-яё0-9][a-zа-яё0-9._-]{2,19}$/.test(l)) return "Логин: от 3 до 20 знаков, буквы, цифры, точка, дефис.";
+    const c = await checkPass($("#cP1").value.trim()); if (!c) return "Неверный текущий пароль.";
+    const r = await call("cred", { p: c.p, login: l }); if (!r || r.s !== "ok") return credErr(r);
+    SESS.login = l; if (SESS.keep) await kvSet("sess", SESS); stMsg = "✓ Логин сменён. Теперь входи так: " + l; setPage = ""; renderSet(); window.scrollTo(0, 0);
+  }); };
+  $("#cP").onsubmit = e => { e.preventDefault(); busyForm(e.target, async () => { const c = await checkPass($("#cP2").value.trim()); if (!c) return "Неверный текущий пароль."; newPass = { ...c, v: genPass() }; stMsg = ""; setPage = "pass"; renderSet(); window.scrollTo(0, 0); }); };
+}
+const setNew = () => newPass ? `<form class="ac" id="nF"><b>Твой новый пароль</b><code class="pw" id="nV">${newPass.v}</code><button class="btn" type="button" id="nG">Другой вариант</button><button class="btn" type="button" id="nC">Скопировать</button><button class="btn primary" type="submit" id="nS">Сохранить этот пароль</button></form><p class="muted">Старый пароль перестанет работать сразу. Логин и пароль видит администратор.</p>` : "";
+function bindNew() {
+  if (!newPass) { setPage = "cred"; return renderSet(); }
+  $("#nG").onclick = () => { newPass.v = genPass(); $("#nV").textContent = newPass.v; $(".amsg").textContent = ""; };
+  $("#nC").onclick = async () => { try { await navigator.clipboard.writeText(newPass.v); $(".amsg").textContent = "Скопировано."; } catch (e) { $(".amsg").textContent = "Не удалось скопировать. Запиши пароль."; } };
+  $("#nF").onsubmit = async e => { e.preventDefault(); const n = newPass; e.target.querySelectorAll("button").forEach(b => b.disabled = true); $("#nS").textContent = "Сохраняю…"; let r = null; try { r = await call("cred", { p: n.p, pw: n.v, ...(await sealPass(n.v, n.inner)) }); } catch (x) {}
+    if (hubMode !== "set") return; if (r && r.s === "ok") { newPass = null; setPage = ""; stMsg = "✓ Пароль сменён: " + n.v; } else stMsg = r ? credErr(r) : "Нет ответа. Запиши этот пароль: он мог сохраниться."; renderSet(); window.scrollTo(0, 0); };
+}
+/* поддержка */
+const setHelp = () => `<div class="ac"><textarea class="atx" id="spX" rows="4" maxlength="400" placeholder="Вопрос или проблема" aria-label="Сообщение в поддержку"></textarea><button class="btn primary" id="spS">Отправить</button><span class="muted">До 3 сообщений в день. Не пиши пароль и данные объекта.</span>${talk(((SESS && SESS.st) || {}).msg)}</div>`;
+function bindHelp() {
+  lsSet("baza-rseen", String(Math.max(0, ...(((SESS && SESS.st) || {}).msg || []).map(m => m.rt || 0))));
+  $("#spS").onclick = async e => { const x = $("#spX").value.trim(); if (x.length < 3) return $("#spX").focus(); e.target.disabled = true; const r = await call("say", { x, i: hex(crypto.getRandomValues(new Uint8Array(4))) }), ok = r && r.s === "ok"; stMsg = ok ? "✓ Сообщение отправлено." : r && r.s === "many" ? "Сегодня уже отправлено 3 сообщения. Дождись ответа." : "Нет связи. Сообщение не отправлено."; if (ok) await checkAccess(); if (hubMode !== "set" || setPage !== "help") return; renderSet(); if (!ok) $("#spX").value = x; };
+}
+const setHome = () => '<div class="ac"><b class="big">iPhone</b><span>1. Открой приложение в Safari.<br>2. Нажми «Поделиться».<br>3. Выбери «На экран „Домой“».</span></div><div class="ac"><b class="big">Android</b><span>1. Открой приложение в Chrome.<br>2. Нажми три точки справа вверху.<br>3. Выбери «Добавить на главный экран» или «Установить приложение».</span></div>';
+
 /* ---------- тема, «продолжить», дни подряд ---------- */
-const SKIN = "@font-face { font-family: \"Inter\"; font-style: normal; font-weight: 100 900; font-display: swap; src: url(fonts/inter-cyr.woff2) format(\"woff2\"); unicode-range: U+0301,U+0400-045F,U+0490-0491,U+04B0-04B1,U+2116; }@font-face { font-family: \"Inter\"; font-style: normal; font-weight: 100 900; font-display: swap; src: url(fonts/inter-lat.woff2) format(\"woff2\"); unicode-range: U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD; }@font-face { font-family: \"JetBrains Mono\"; font-style: normal; font-weight: 400 800; font-display: swap; src: url(fonts/mono-cyr.woff2) format(\"woff2\"); unicode-range: U+0301,U+0400-045F,U+0490-0491,U+04B0-04B1,U+2116; }@font-face { font-family: \"JetBrains Mono\"; font-style: normal; font-weight: 400 800; font-display: swap; src: url(fonts/mono-lat.woff2) format(\"woff2\"); unicode-range: U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD; }:root {--bg: #E9ECEF; --surface: #FFFFFF; --sunk: #EEF1F3; --ink: #15191D; --muted: #5F6B75; --line: #D5DADF;--accent: #D6362B; --accent-ink: #FFFFFF; --steel: #1F5FA8; --steel-soft: #DDE8F5;--ok: #1E8A50; --ok-soft: #DCF3E5; --bad: #C8322A; --bad-soft: #FBE2DF; --warn: #8A5A00; --warn-soft: #FFF6D6;--hd: #1C2227; --hd2: #2A3238; --y: #FFC400; --y-sh: #C99A00; --sh: #CFD5DA; --pri: #1C2227; --pri-ink: #FFC400; --pri-sh: #000;--f-display: \"Inter\", \"Segoe UI\", Roboto, Arial, sans-serif;--f-body: \"Inter\", \"Segoe UI\", Roboto, Arial, sans-serif;--f-mono: \"JetBrains Mono\", Consolas, Menlo, monospace;}@media (prefers-color-scheme: dark) {:root:not([data-theme=\"light\"]) {--bg: #14191D; --surface: #20272D; --sunk: #2A3238; --ink: #E4E9ED; --muted: #9AA6B0; --line: #333D45;--accent: #FF6B5E; --accent-ink: #1A0606; --steel: #7FB2EC; --steel-soft: #1D3350;--ok: #4FD08C; --ok-soft: #173327; --bad: #FF7A72; --bad-soft: #3A1E1D; --warn: #FFC94A; --warn-soft: #2B2410;--hd: #0D1114; --hd2: #20272D; --sh: #0B0E10; --pri: #FFC400; --pri-ink: #1C2227; --pri-sh: #C99A00;}}:root[data-theme=\"dark\"] {--bg: #14191D; --surface: #20272D; --sunk: #2A3238; --ink: #E4E9ED; --muted: #9AA6B0; --line: #333D45;--accent: #FF6B5E; --accent-ink: #1A0606; --steel: #7FB2EC; --steel-soft: #1D3350;--ok: #4FD08C; --ok-soft: #173327; --bad: #FF7A72; --bad-soft: #3A1E1D; --warn: #FFC94A; --warn-soft: #2B2410;--hd: #0D1114; --hd2: #20272D; --sh: #0B0E10; --pri: #FFC400; --pri-ink: #1C2227; --pri-sh: #C99A00;}body { font-family: var(--f-body); overflow-x: clip; }h1, h2, h3 { font-family: var(--f-display); letter-spacing: -.01em; }h2, h3 { font-weight: 800; }.eyebrow { color: var(--muted); }.hd { margin: -16px calc(50% - 50vw) 0; padding: 16px max(16px, calc(50vw - 324px)) 26px; background: var(--hd); color: #fff; position: relative; overflow: hidden; display: flex; flex-direction: column; gap: 8px; }.hd::after { content: \"\"; position: absolute; left: 0; right: 0; bottom: 0; height: 8px; background: repeating-linear-gradient(-45deg, var(--y) 0 12px, #1C2227 12px 24px); }.hd > * { position: relative; z-index: 1; }.hd header { display: flex; flex-direction: column; gap: 8px; }.hd h1 { font-weight: 900; font-size: 27px; line-height: 1.02; letter-spacing: -.02em; text-transform: uppercase; color: #fff; }.hd .eyebrow, .hd a.eyebrow { color: var(--y); letter-spacing: .14em; }.hd .muted, .hd p { color: #B7C0C8; font-size: 14px; line-height: 1.45; }.hd .btn, .hd .btn.ghost { background: var(--hd2); color: #fff; box-shadow: none; border: 0; }.hd .row.between { gap: 8px; }.hd svg { position: relative; }.hd .pipe { position: absolute; z-index: 0; right: -46px; top: 30px; width: 150px; height: 26px; border-radius: 13px; background: linear-gradient(#FFD84D, #E0A800); transform: rotate(-18deg); box-shadow: 0 6px 0 rgba(0,0,0,.25); opacity: .95; }.hd .pipe2 { position: absolute; z-index: 0; right: -58px; top: 74px; width: 130px; height: 18px; border-radius: 9px; background: linear-gradient(#6FD18A, #2F9E57); transform: rotate(-18deg); }.hd.pipes h1, .hd.pipes header > p, .hd.pipes > p { padding-right: 70px; }.panel, .fig, .schemewrap, .tblwrap, .bigcard, .safe-item, .stepbox, .hit { border: 0 !important; box-shadow: 0 3px 0 var(--sh); border-radius: 14px; }.panel { padding: 16px; }.bigcard { border-radius: 14px; }.bigcard svg { border-radius: 12px; }.stat { background: var(--surface); box-shadow: 0 3px 0 var(--sh); border-radius: 10px; }.stat b { font-weight: 800; }.btn { border: 0; border-radius: 12px; font-weight: 800; box-shadow: 0 3px 0 var(--sh); }.btn.primary { background: var(--pri); color: var(--pri-ink); box-shadow: 0 3px 0 var(--pri-sh); letter-spacing: .02em; }.btn.ghost { background: transparent; box-shadow: none; }.btn:active:not(:disabled) { transform: translateY(2px); box-shadow: 0 1px 0 var(--sh); }.btn.primary:active:not(:disabled) { box-shadow: 0 1px 0 var(--pri-sh); }.chip { border: 0; border-radius: 10px; font-weight: 700; background: var(--surface); box-shadow: 0 2px 0 var(--sh); }.chip[aria-pressed=\"true\"] { background: var(--pri); color: var(--pri-ink); box-shadow: 0 2px 0 var(--pri-sh); }.opt { border: 2px solid transparent; border-radius: 12px; box-shadow: 0 3px 0 var(--sh); }.opt.right { border-color: var(--ok); } .opt.wrong { border-color: var(--bad); }.search, input[type=\"search\"] { border: 0; border-radius: 12px; box-shadow: 0 2px 0 var(--sh); }.bar { height: 7px; border-radius: 4px; }ol.steps > li::before { width: 28px; height: 28px; background: var(--pri); color: var(--pri-ink); font-weight: 800; }.warnbox { position: relative; overflow: hidden; padding: 20px 13px 11px; border-radius: 12px; box-shadow: 0 3px 0 #E0C97A; }.warnbox::before { content: \"\"; position: absolute; left: 0; right: 0; top: 0; height: 9px; background: repeating-linear-gradient(-45deg, #FFC400 0 10px, #1C2227 10px 20px); }.dangerbox { border-radius: 12px; box-shadow: 0 3px 0 var(--sh); }.okbox { border-radius: 12px; box-shadow: 0 3px 0 var(--sh); }:root[data-theme=\"dark\"] .warnbox { box-shadow: 0 3px 0 var(--sh); }@media (prefers-color-scheme: dark) { :root:not([data-theme=\"light\"]) .warnbox { box-shadow: 0 3px 0 var(--sh); } }.plate { background: #1F5FA8; color: #fff; border-radius: 8px; padding: 11px 16px; position: relative; box-shadow: inset 0 0 0 2px rgba(255,255,255,.33); font-size: 15px; line-height: 1.45; }.plate::before, .plate::after { content: \"\"; position: absolute; top: 7px; width: 6px; height: 6px; border-radius: 50%; background: #CFE0F5; }.plate::before { left: 6px; } .plate::after { right: 6px; }.simbox, .stv { background: #fff; border: 0; border-radius: 10px; box-shadow: 0 0 0 6px var(--hd), 0 9px 0 var(--sh); margin: 6px; }table.t th { background: var(--hd); color: #fff; font-weight: 700; }.tabs { background: var(--hd); border-top: 0; }.tab { color: #8D99A4; font-weight: 600; }.tab[aria-current=\"page\"] { color: var(--y); font-weight: 700; }.hstats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }.hstats > div { background: var(--hd2); border-radius: 10px; padding: 8px 10px; }.hstats b { display: block; font: 800 21px var(--f-mono); color: #fff; }.hstats b small { font-size: 12px; color: #8D99A4; }.hstats span { font-size: 11px; color: #AAB4BD; }.thsw { display: inline-flex; gap: 2px; background: var(--hd2); border-radius: 10px; padding: 3px; flex: none; }.thsw button, #bzTop .thsw button { appearance: none; border: 0; background: none; color: #AAB4BD; border-radius: 7px; min-height: 28px; padding: 3px 8px; font: 700 12px var(--f-body); cursor: pointer; }.thsw button[aria-pressed=\"true\"], #bzTop .thsw button[aria-pressed=\"true\"] { background: var(--y); color: #1C2227; }";
+const SKIN = "@font-face { font-family: \"Inter\"; font-style: normal; font-weight: 100 900; font-display: swap; src: url(fonts/inter-cyr.woff2) format(\"woff2\"); unicode-range: U+0301,U+0400-045F,U+0490-0491,U+04B0-04B1,U+2116; }@font-face { font-family: \"Inter\"; font-style: normal; font-weight: 100 900; font-display: swap; src: url(fonts/inter-lat.woff2) format(\"woff2\"); unicode-range: U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD; }@font-face { font-family: \"JetBrains Mono\"; font-style: normal; font-weight: 400 800; font-display: swap; src: url(fonts/mono-cyr.woff2) format(\"woff2\"); unicode-range: U+0301,U+0400-045F,U+0490-0491,U+04B0-04B1,U+2116; }@font-face { font-family: \"JetBrains Mono\"; font-style: normal; font-weight: 400 800; font-display: swap; src: url(fonts/mono-lat.woff2) format(\"woff2\"); unicode-range: U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD; }:root {--bg: #E9ECEF; --surface: #FFFFFF; --sunk: #EEF1F3; --ink: #15191D; --muted: #5F6B75; --line: #D5DADF;--accent: #D6362B; --accent-ink: #FFFFFF; --steel: #1F5FA8; --steel-soft: #DDE8F5;--ok: #1E8A50; --ok-soft: #DCF3E5; --bad: #C8322A; --bad-soft: #FBE2DF; --warn: #8A5A00; --warn-soft: #FFF6D6;--hd: #1C2227; --hd2: #2A3238; --y: #FFC400; --y-sh: #C99A00; --sh: #CFD5DA; --pri: #1C2227; --pri-ink: #FFC400; --pri-sh: #000;--f-display: \"Inter\", \"Segoe UI\", Roboto, Arial, sans-serif;--f-body: \"Inter\", \"Segoe UI\", Roboto, Arial, sans-serif;--f-mono: \"JetBrains Mono\", Consolas, Menlo, monospace;}@media (prefers-color-scheme: dark) {:root:not([data-theme=\"light\"]) {--bg: #14191D; --surface: #20272D; --sunk: #2A3238; --ink: #E4E9ED; --muted: #9AA6B0; --line: #333D45;--accent: #FF6B5E; --accent-ink: #1A0606; --steel: #7FB2EC; --steel-soft: #1D3350;--ok: #4FD08C; --ok-soft: #173327; --bad: #FF7A72; --bad-soft: #3A1E1D; --warn: #FFC94A; --warn-soft: #2B2410;--hd: #0D1114; --hd2: #20272D; --sh: #0B0E10; --pri: #FFC400; --pri-ink: #1C2227; --pri-sh: #C99A00;}}:root[data-theme=\"dark\"] {--bg: #14191D; --surface: #20272D; --sunk: #2A3238; --ink: #E4E9ED; --muted: #9AA6B0; --line: #333D45;--accent: #FF6B5E; --accent-ink: #1A0606; --steel: #7FB2EC; --steel-soft: #1D3350;--ok: #4FD08C; --ok-soft: #173327; --bad: #FF7A72; --bad-soft: #3A1E1D; --warn: #FFC94A; --warn-soft: #2B2410;--hd: #0D1114; --hd2: #20272D; --sh: #0B0E10; --pri: #FFC400; --pri-ink: #1C2227; --pri-sh: #C99A00;}body { font-family: var(--f-body); overflow-x: clip; }h1, h2, h3 { font-family: var(--f-display); letter-spacing: -.01em; }h2, h3 { font-weight: 800; }.eyebrow { color: var(--muted); }.hd { margin: -16px calc(50% - 50vw / var(--tz, 1)) 0; padding: 16px max(16px, calc(50vw / var(--tz, 1) - 324px)) 26px; background: var(--hd); color: #fff; position: relative; overflow: hidden; display: flex; flex-direction: column; gap: 8px; }.hd::after { content: \"\"; position: absolute; left: 0; right: 0; bottom: 0; height: 8px; background: repeating-linear-gradient(-45deg, var(--y) 0 12px, #1C2227 12px 24px); }.hd > * { position: relative; z-index: 1; }.hd header { display: flex; flex-direction: column; gap: 8px; }.hd h1 { font-weight: 900; font-size: 27px; line-height: 1.02; letter-spacing: -.02em; text-transform: uppercase; color: #fff; }.hd .eyebrow, .hd a.eyebrow { color: var(--y); letter-spacing: .14em; }.hd .muted, .hd p { color: #B7C0C8; font-size: 14px; line-height: 1.45; }.hd .btn, .hd .btn.ghost { background: var(--hd2); color: #fff; box-shadow: none; border: 0; }.hd .row.between { gap: 8px; }.hd svg { position: relative; }.hd .pipe { position: absolute; z-index: 0; right: -46px; top: 30px; width: 150px; height: 26px; border-radius: 13px; background: linear-gradient(#FFD84D, #E0A800); transform: rotate(-18deg); box-shadow: 0 6px 0 rgba(0,0,0,.25); opacity: .95; }.hd .pipe2 { position: absolute; z-index: 0; right: -58px; top: 74px; width: 130px; height: 18px; border-radius: 9px; background: linear-gradient(#6FD18A, #2F9E57); transform: rotate(-18deg); }.hd.pipes h1, .hd.pipes header > p, .hd.pipes > p { padding-right: 70px; }.panel, .fig, .schemewrap, .tblwrap, .bigcard, .safe-item, .stepbox, .hit { border: 0 !important; box-shadow: 0 3px 0 var(--sh); border-radius: 14px; }.panel { padding: 16px; }.bigcard { border-radius: 14px; }.bigcard svg { border-radius: 12px; }.stat { background: var(--surface); box-shadow: 0 3px 0 var(--sh); border-radius: 10px; }.stat b { font-weight: 800; }.btn { border: 0; border-radius: 12px; font-weight: 800; box-shadow: 0 3px 0 var(--sh); }.btn.primary { background: var(--pri); color: var(--pri-ink); box-shadow: 0 3px 0 var(--pri-sh); letter-spacing: .02em; }.btn.ghost { background: transparent; box-shadow: none; }.btn:active:not(:disabled) { transform: translateY(2px); box-shadow: 0 1px 0 var(--sh); }.btn.primary:active:not(:disabled) { box-shadow: 0 1px 0 var(--pri-sh); }.chip { border: 0; border-radius: 10px; font-weight: 700; background: var(--surface); box-shadow: 0 2px 0 var(--sh); }.chip[aria-pressed=\"true\"] { background: var(--pri); color: var(--pri-ink); box-shadow: 0 2px 0 var(--pri-sh); }.opt { border: 2px solid transparent; border-radius: 12px; box-shadow: 0 3px 0 var(--sh); }.opt.right { border-color: var(--ok); } .opt.wrong { border-color: var(--bad); }.search, input[type=\"search\"] { border: 0; border-radius: 12px; box-shadow: 0 2px 0 var(--sh); }.bar { height: 7px; border-radius: 4px; }ol.steps > li::before { width: 28px; height: 28px; background: var(--pri); color: var(--pri-ink); font-weight: 800; }.warnbox { position: relative; overflow: hidden; padding: 20px 13px 11px; border-radius: 12px; box-shadow: 0 3px 0 #E0C97A; }.warnbox::before { content: \"\"; position: absolute; left: 0; right: 0; top: 0; height: 9px; background: repeating-linear-gradient(-45deg, #FFC400 0 10px, #1C2227 10px 20px); }.dangerbox { border-radius: 12px; box-shadow: 0 3px 0 var(--sh); }.okbox { border-radius: 12px; box-shadow: 0 3px 0 var(--sh); }:root[data-theme=\"dark\"] .warnbox { box-shadow: 0 3px 0 var(--sh); }@media (prefers-color-scheme: dark) { :root:not([data-theme=\"light\"]) .warnbox { box-shadow: 0 3px 0 var(--sh); } }.plate { background: #1F5FA8; color: #fff; border-radius: 8px; padding: 11px 16px; position: relative; box-shadow: inset 0 0 0 2px rgba(255,255,255,.33); font-size: 15px; line-height: 1.45; }.plate::before, .plate::after { content: \"\"; position: absolute; top: 7px; width: 6px; height: 6px; border-radius: 50%; background: #CFE0F5; }.plate::before { left: 6px; } .plate::after { right: 6px; }.simbox, .stv { background: #fff; border: 0; border-radius: 10px; box-shadow: 0 0 0 6px var(--hd), 0 9px 0 var(--sh); margin: 6px; }table.t th { background: var(--hd); color: #fff; font-weight: 700; }.tabs { background: var(--hd); border-top: 0; }.tab { color: #8D99A4; font-weight: 600; }.tab[aria-current=\"page\"] { color: var(--y); font-weight: 700; }.hstats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }.hstats > div { background: var(--hd2); border-radius: 10px; padding: 8px 10px; }.hstats b { display: block; font: 800 21px var(--f-mono); color: #fff; }.hstats b small { font-size: 12px; color: #8D99A4; }.hstats span { font-size: 11px; color: #AAB4BD; }.thsw { display: inline-flex; gap: 2px; background: var(--hd2); border-radius: 10px; padding: 3px; flex: none; }.thsw button, #bzTop .thsw button { appearance: none; border: 0; background: none; color: #AAB4BD; border-radius: 7px; min-height: 28px; padding: 3px 8px; font: 700 12px var(--f-body); cursor: pointer; }.thsw button[aria-pressed=\"true\"], #bzTop .thsw button[aria-pressed=\"true\"] { background: var(--y); color: #1C2227; }.grid2:has(> .btn) { display: flex; flex-wrap: wrap; } .grid2:has(> .btn) > * { flex: 1 1 40%; } .grid2 > .btn { overflow-wrap: break-word; max-width: 100%; }.hd h1 { font-size: calc(27px / var(--tz, 1)); }.uw { overflow-x: auto; }:root[data-size=\"l\"] #app, :root[data-size=\"xl\"] #app, :root[data-size=\"l\"] #vHub, :root[data-size=\"xl\"] #vHub { overflow-wrap: anywhere; -webkit-hyphens: auto; hyphens: auto; }#app .tblwrap, #app .uw table { overflow-wrap: normal; }";
 const THK = "baza-theme";
 function THEME_APPLY(doc) { try { const t = localStorage.getItem(THK); if (t) doc.documentElement.dataset.theme = t; else delete doc.documentElement.dataset.theme; } catch (e) {} }
 function markTh(root) { let t = ""; try { t = localStorage.getItem(THK) || ""; } catch (e) {} root.querySelectorAll("[data-th]").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.th === t))); }
@@ -937,9 +1299,9 @@ const dkey = d => d.getFullYear() + "-" + (d.getMonth() + 1) + "-" + d.getDate()
 function touchDay() { let a = []; try { a = JSON.parse(lsGet("baza-days") || "[]"); } catch (e) {} const k = dkey(new Date()); if (a[a.length - 1] !== k) { a.push(k); lsSet("baza-days", JSON.stringify(a.slice(-400))); } }
 function streak() { let a = []; try { a = JSON.parse(lsGet("baza-days") || "[]"); } catch (e) {} const h = new Set(a), d = new Date(); let n = 0; while (h.has(dkey(d))) { n++; d.setDate(d.getDate() - 1); } return n; }
 /* ---------- sections in iframe ---------- */
-const BRIDGE = `<style>${SKIN}</style><style>body.nocopy button,body.nocopy svg,body.nocopy canvas,body.nocopy img,body.nocopy [role=button]{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}body.nocopy input,body.nocopy textarea{-webkit-user-select:text;user-select:text}#wm{position:fixed;inset:0;z-index:40;pointer-events:none;background-repeat:repeat}body{padding-top:calc(44px + env(safe-area-inset-top,0px))}#bzTop{position:fixed;left:0;right:0;top:0;z-index:9;height:calc(44px + env(safe-area-inset-top,0px));padding:env(safe-area-inset-top,0px) max(10px,env(safe-area-inset-right,0px)) 0 max(10px,env(safe-area-inset-left,0px));display:flex;align-items:center;justify-content:space-between;gap:8px;background:var(--hd,#1C2227);color:#fff;font-family:var(--f-body)}#bzTop button{appearance:none;border:0;background:var(--hd2,#2A3238);color:#fff;border-radius:8px;min-height:34px;padding:4px 12px;font:700 14px var(--f-body);cursor:pointer}#bzHome{color:var(--y,#FFC400)!important}#bzWho{flex:1;font:600 12px var(--f-mono,monospace);color:#8D99A4;letter-spacing:.04em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}</style><script>(function(){
+const BRIDGE = `<style>${SKIN}</style><style>body.nocopy button,body.nocopy svg,body.nocopy canvas,body.nocopy img,body.nocopy [role=button]{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}body.nocopy input,body.nocopy textarea{-webkit-user-select:text;user-select:text}#app{zoom:var(--tz,1)}#wm{position:fixed;inset:0;z-index:40;pointer-events:none;background-repeat:repeat}body{padding-top:calc(44px + env(safe-area-inset-top,0px))}#bzTop{position:fixed;left:0;right:0;top:0;z-index:9;height:calc(44px + env(safe-area-inset-top,0px));padding:env(safe-area-inset-top,0px) max(10px,env(safe-area-inset-right,0px)) 0 max(10px,env(safe-area-inset-left,0px));display:flex;align-items:center;justify-content:space-between;gap:8px;background:var(--hd,#1C2227);color:#fff;font-family:var(--f-body)}#bzTop button{appearance:none;border:0;background:var(--hd2,#2A3238);color:#fff;border-radius:8px;min-height:34px;padding:4px 12px;font:700 14px var(--f-body);cursor:pointer}#bzHome{color:var(--y,#FFC400)!important}#bzWho{flex:1;font:600 12px var(--f-mono,monospace);color:#8D99A4;letter-spacing:.04em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}</style><script>(function(){
 var G=function(){try{parent.APPLY_GUARD(document,parent.ME_NAME());}catch(x){}try{if(!document.getElementById("bzTop")){var t=document.createElement("div");t.id="bzTop";t.innerHTML='<button type="button" id="bzHome">← Разделы</button><span id="bzWho"></span>'+parent.THEME_SW();document.body.appendChild(t);document.getElementById("bzWho").textContent="Вход: "+(parent.ME_NAME()||"");document.getElementById("bzHome").onclick=function(){parent.postMessage({baza:"home"},"*");};parent.THEME_BIND(t);}}catch(x){}var O=function(){HD();try{new MutationObserver(HD).observe(document.getElementById("app"),{childList:true});}catch(x){}};if(document.getElementById("app"))O();else document.addEventListener("DOMContentLoaded",O);};
-try{parent.THEME_APPLY(document);}catch(x){}
+try{parent.THEME_APPLY(document);parent.SIZE_APPLY(document);}catch(x){}
 var HD=function(){var app=document.getElementById("app");if(!app||app.querySelector(":scope>.hd"))return;var k=[],ok=false,n=app.firstElementChild,i=0;
  for(;n&&i<5;n=n.nextElementSibling,i++){if(n.tagName==="STYLE"||n.tagName==="SCRIPT")continue;
   var h=n.tagName==="H1"||n.querySelector("h1");
