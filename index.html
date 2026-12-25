@@ -796,7 +796,7 @@ async function askScript(s) {
   if (r.s === "ok") {
     s.seen = Date.now(); if (s.keep) await kvSet("sess", s); s.st = r; s.inb = r.inb || 0;
     try { if (navigator.setAppBadge) s.inb ? navigator.setAppBadge(s.inb) : navigator.clearAppBadge(); } catch (e) {}
-    admCard(); flushRep(); return true;
+    admCard(); flushRep(); pushHeal(s); return true;
   }
   if (r.s === "block") {
     const L = { uid: s.uid, d: s.d, t: s.t, sc: s.sc, r, known: true };
@@ -896,15 +896,25 @@ function askCode(t) { return new Promise(res => {
 /* ---------- уведомления в шторке ---------- */
 const pushCan = () => "serviceWorker" in navigator && "PushManager" in window && "Notification" in window;
 const iosTab = () => /iPhone|iPad/.test(navigator.userAgent) && !(navigator.standalone || matchMedia("(display-mode: standalone)").matches);
-async function pushSet(p, test) {
+async function pushSet(p, test, strict) {   // strict: без связи со скриптом подписку не трогаем, чтобы переключатель не врал
   const reg = await navigator.serviceWorker.ready; let s = await reg.pushManager.getSubscription();
-  if (!p) { const r = await call("sub", { off: 1 }); if (s) await s.unsubscribe().catch(() => {}); return !!r; }
+  if (!p) { const r = await call("sub", { off: 1 }), ok = !!r && r.s === "ok"; if (s && (ok || !strict)) await s.unsubscribe().catch(() => {}); return ok; }
+  if (s && test) { await s.unsubscribe().catch(() => {}); s = null; }   // проверка заодно заводит новую подписку: старая могла умереть
   if (!s) { const k = atob(SESS.vp.replace(/-/g, "+").replace(/_/g, "/")); s = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: Uint8Array.from(k, c => c.charCodeAt(0)) }); }
   const r = await call("sub", { e: s.endpoint, upd: p.upd, sup: p.sup, test }); return !!r && r.s === "ok";
 }
+/* подписка потерялась на одной из сторон: восстановить */
+let healing = false;
+async function pushHeal(s) {
+  if (healing || !pushCan() || Notification.permission !== "granted") return; healing = true;
+  try { const reg = await navigator.serviceWorker.ready, b = await reg.pushManager.getSubscription(), p = s.st.push; if (SESS === s && !!b !== !!p) { const n = p || { upd: 1, sup: 1 }; if (await pushSet(n) && SESS === s) { s.st.push = n; if (hubMode === "set" && !setPage && !$("#exOv") && !$("#codeOv") && !$("#vHub").hidden) renderSet(); } } } catch (e) {} finally { healing = false; }
+}
+/* служебный файл сообщает, что пуш дошёл до телефона */
+let pushGot = null;
+const pushWait = ms => new Promise(res => { const t = setTimeout(() => { pushGot = null; res(false); }, ms); pushGot = () => { clearTimeout(t); pushGot = null; res(true); }; });
 /* нажали на уведомление */
 function goTo(g) { if (!SESS || !SESS.t) return; if (["inbox", "people"].includes(g) && ROLE === "admin") openAdm(g); else if (g === "support") { hubMode = "set"; setPage = "help"; $("#frameWrap").hidden ? renderHub() : closeFrame(); } else if (g === "news") showNews(false); }
-if ("serviceWorker" in navigator) navigator.serviceWorker.addEventListener("message", e => { if (e.data && e.data.go) checkAccess().then(ok => ok && goTo(e.data.go)); });
+if ("serviceWorker" in navigator) navigator.serviceWorker.addEventListener("message", e => { if (e.data && e.data.pushed && pushGot) pushGot(); if (e.data && e.data.go) checkAccess().then(ok => ok && goTo(e.data.go)); });
 
 
 if ("serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost")) {
@@ -1283,12 +1293,13 @@ function setPush() {
   if (!pushCan()) return w('<span class="muted">Этот браузер не умеет присылать уведомления. На Android открой приложение в Chrome.</span>');
   if (Notification.permission === "denied") return w("<span>Запрещены в телефоне. Открой настройки телефона, найди «На режиме» или браузер и разреши уведомления.</span>");
   if (!ok) return w(`<span>${adm ? "Просьбы, новые устройства, блокировки, замечания, обновления." : "Сообщим о выходе обновлений и об ответах поддержки. Рекламы нет."}</span><button class="btn primary" id="ntOn">Включить</button>`);
-  return w((adm ? '<b class="okc">✓ Включены, приходит всё</b><span>Новые устройства, просьбы, блокировки, замечания, поддержка, обновления.</span>' : sw("upd", "Обновления", "Вечером, если за день что-то вышло. Важные сразу") + sw("sup", "Поддержка и доступ", "Ответы и открытие доступа")) + '<button class="btn" id="ntT">Проверить уведомление</button>');
+  return w((adm ? '<b class="okc">✓ Включены, приходит всё</b><span>Новые устройства, просьбы, блокировки, замечания, поддержка, обновления.</span>' : sw("upd", "Обновления", "Вечером, если за день что-то вышло. Важные сразу") + sw("sup", "Поддержка и доступ", "Ответы и открытие доступа")) + '<button class="btn" id="ntT">Проверить уведомление</button><button class="btn r" id="ntX">Выключить уведомления</button>');
 }
 function bindMain(h) {
-  const act = async (p, test, ok) => { h.querySelectorAll("button,input").forEach(b => b.disabled = true); let r = false; try { r = await pushSet(p, test); } catch (e) {} if (r && SESS && SESS.st) SESS.st.push = p; stMsg = r ? ok : "Не получилось. Проверь интернет и попробуй ещё раз."; if (hubMode === "set" && !setPage) renderSet(); };
-  if ($("#ntOn")) $("#ntOn").onclick = async () => { const p = await Notification.requestPermission(); if (p !== "granted") { stMsg = ""; return renderSet(); } if (!SESS.st) await checkAccess(); act({ upd: 1, sup: 1 }, 1, "Сейчас придёт пробное уведомление."); };
-  if ($("#ntT")) $("#ntT").onclick = () => act(SESS.st.push, 1, "Отправлено. Уведомление придёт в шторку.");
+  const act = async (p, test, ok) => { h.querySelectorAll("button,input").forEach(b => b.disabled = true); let r = false; const me = SESS, got = test ? pushWait(45000) : null; healing = true; try { r = await pushSet(p, test, true); } catch (e) {} healing = false; if (got && r) got.then(y => { if (SESS !== me || hubMode !== "set" || setPage || $("#vHub").hidden) return; stMsg = y ? "✓ Уведомление дошло. Если в шторке пусто, проверь настройки телефона: Приложения → «На режиме» или Chrome → Уведомления." : "Уведомление не дошло за 45 секунд. Проверь интернет и экономию батареи для Chrome и нажми ещё раз."; const m = $(".amsg"); if (m) { m.textContent = stMsg; m.scrollIntoView({ block: "nearest" }); } }); if (r && SESS && SESS.st) SESS.st.push = p; stMsg = r ? ok : "Не получилось. Проверь интернет и попробуй ещё раз."; if (hubMode === "set" && !setPage) renderSet(); };
+  if ($("#ntOn")) $("#ntOn").onclick = async () => { const p = await Notification.requestPermission(); if (p !== "granted") { stMsg = ""; return renderSet(); } if (!SESS.st) await checkAccess(); act({ upd: 1, sup: 1 }, 1, "Включено. Жду пробное уведомление…"); };
+  if ($("#ntX")) $("#ntX").onclick = async () => { if (await sure("Выключить уведомления?", ROLE === "admin" ? "О новых устройствах, блокировках и замечаниях узнаешь только в панели. Напоминания об экзаменах тоже не придут." : "Не придут обновления, ответы поддержки и напоминания об экзаменах.", "Выключить")) act(null, 0, "Уведомления на этом устройстве выключены."); };
+  if ($("#ntT")) $("#ntT").onclick = () => act(SESS.st.push, 1, "Отправлено. Жду, когда телефон его получит…");
   h.querySelectorAll("[data-k]").forEach(x => x.onchange = () => { const p = { ...SESS.st.push, [x.dataset.k]: x.checked ? 1 : 0 }; act(p, 0, "Сохранено."); });
   bindStudy(h);
   $("#sOut").onclick = async () => { if (await sure("Выйти?", "Чтобы открыть базу снова, понадобятся логин, пароль и интернет.", "Выйти")) signOut(); };
@@ -1346,7 +1357,7 @@ function touchPlan() { lsSet("baza-et", String(Date.now())); syncSoon(500); }
 /* плашки на главной */
 function exCards() {
   const b = $("#exBox"); if (!b) return;
-  b.innerHTML = exams().map(e => { const n = daysTo(e.d), p = n <= 30 && n > 0 ? perDay(e.id, n) : ""; return `<button class="ex ${n <= 7 ? "r1" : n <= 30 ? "y1" : "g1"}" data-ex="${esc(e.id)}"><span><b>${esc(e.n)}</b><small>${dRu(e.d)}${p ? " · " + p : ""}</small></span><span class="dd">${n ? `${n}<small>${plr(n, "день", "дня", "дней")}</small>` : "<small>сегодня</small>"}</span></button>`; }).join("") + '<button class="btn slim" id="exAdd">+ Добавить проверку знаний</button>';
+  b.innerHTML = exams().map(e => { const n = daysTo(e.d), p = n <= 30 && n > 0 ? perDay(e.id, n) : ""; return `<button class="ex ${n <= 7 ? "r1" : n <= 30 ? "y1" : "g1"}" data-ex="${esc(e.id)}"><span><b>${esc(e.n)}</b><small>${dRu(e.d)}${p ? " · " + p : ""}</small></span><span class="dd">${n ? `${n}<small>${plr(n, "день", "дня", "дней")}</small>` : "<small>сегодня</small>"}</span></button>`; }).join("") + '<button class="btn slim" id="exAdd">+ Добавить дату экзамена</button>';
   b.querySelectorAll("[data-ex]").forEach(x => x.onclick = () => exDate(exams().find(e => e.id === x.dataset.ex)));
   $("#exAdd").onclick = exPick;
 }
@@ -1370,8 +1381,9 @@ function exDate(e, pick) {
   const o = sheetUp(`<b class="big">${esc(e.n)}</b><label class="f">Когда проверка знаний?<input type="date" id="exD" min="${today()}" max="${max}" value="${e.d || ""}"></label><p class="muted" id="exI" role="status"></p><button class="btn primary" id="exS">Сохранить</button>${has ? '<button class="btn r" id="exDel">Удалить</button>' : ""}<button class="btn" id="exX">${pick ? "Назад" : "Закрыть"}</button>`, "Дата экзамена");
   const ok = () => { const v = $("#exD").value; return /^\d{4}-\d\d-\d\d$/.test(v) && daysTo(v) >= 0 && v <= max ? v : ""; };
   const info = () => { const v = ok(), n = v && daysTo(v), l = exLeft(e.id); $("#exS").disabled = !v; $("#exI").textContent = !v ? ($("#exD").value ? "Выбери сегодняшний день или позже." : "") : (n ? `${plr(n, "Остался", "Осталось", "Осталось")} ${n} ${plr(n, "день", "дня", "дней")}.` : "Проверка сегодня.") + (l && n ? ` Не освоено ${l} ${plr(l, "вопрос", "вопроса", "вопросов")}, это ${perDay(e.id, n)}.` : "") + (push ? "" : " Чтобы приходили напоминания, включи уведомления в «Настройках»."); };
+  if (pick && !has) try { $("#exD").showPicker(); } catch (x) {}   // календарь сразу, без лишнего нажатия
   $("#exD").oninput = info; info(); $("#exX").onclick = () => pick ? exPick() : o._close();
-  const put = l => { lsSet("baza-ex", JSON.stringify(l)); touchPlan(); o._close(); if (!$("#vHub").hidden && hubMode === "home") exCards(); };
+  const put = l => { lsSet("baza-ex", JSON.stringify(l)); touchPlan(); o._close(); if (!$("#vHub").hidden && (hubMode === "home" || (hubMode === "set" && !setPage))) exCards(); };
   $("#exS").onclick = () => { const d = ok(); if (d) put(exams().filter(x => x.id !== e.id).concat([{ id: e.id, n: e.n, d }])); };
   if (has) $("#exDel").onclick = () => put(exams().filter(x => x.id !== e.id));
 }
@@ -1379,10 +1391,11 @@ function exDate(e, pick) {
 /* карточки в «Настройках» */
 function setStudy() {
   const r = rem(), sw = (k, t, d, on, off) => `<label class="nsw"><span><b>${t}</b><br><span class="muted">${d}</span></span><input type="checkbox" role="switch" data-r="${k}" ${on ? "checked" : ""} ${off ? "disabled" : ""}></label>`, on = SESS && SESS.t, t = +lsGet("baza-pt") || 0, wl = "wakeLock" in navigator;
-  return `<div class="ac"><b class="big">Учёба</b>${on ? sw("on", "Напоминать об экзаменах", "За 30 дней, за неделю и накануне", r.on) + sw("day", "Напоминать каждый день", "Если сегодня ещё не занимался", r.day) + (r.day ? `<label class="f">Во сколько<input type="time" id="rT" value="${r.t}"></label>` : "") + (SESS.st && !SESS.st.push && (r.on || r.day) ? '<span class="muted">Напоминания придут, когда включишь уведомления.</span>' : "") : ""}${sw("awake", "Не гасить экран", wl ? "Пока открыт раздел. Быстрее садит батарею" : "Этот телефон так не умеет", lsGet("baza-awake") === "1" && wl, !wl)}</div>
+  return `<div class="ac"><b class="big">Учёба</b><div id="exBox"></div>${on ? sw("on", "Напоминать об экзаменах", "За 30 дней, за неделю и накануне", r.on) + sw("day", "Напоминать каждый день", "Если сегодня ещё не занимался", r.day) + (r.day ? `<label class="f">Во сколько<input type="time" id="rT" value="${r.t}"></label>` : "") + (SESS.st && !SESS.st.push && (r.on || r.day) ? '<span class="muted">Напоминания придут, когда включишь уведомления.</span>' : "") : ""}${sw("awake", "Не гасить экран", wl ? "Пока открыт раздел. Быстрее садит батарею" : "Этот телефон так не умеет", lsGet("baza-awake") === "1" && wl, !wl)}</div>
     ${on ? `<div class="ac"><b class="big">Прогресс</b><span class="${t ? "okc" : "muted"}">${t ? "✓ Копия сохранена: " + ago(t) : "Копии пока нет"}</span><span class="muted">На новом телефоне приложение предложит её вернуть. Копия лежит у администратора: номера вопросов, счёт ответов и даты экзаменов.</span><button class="btn" id="pSave">Сохранить сейчас</button></div>` : ""}`;
 }
 function bindStudy(h) {
+  exCards();
   h.querySelectorAll("[data-r]").forEach(x => x.onchange = () => { const k = x.dataset.r, y = scrollY; if (k === "awake") return lsSet("baza-awake", x.checked ? "1" : ""); lsSet("baza-rem", JSON.stringify({ ...rem(), [k]: x.checked ? 1 : 0 })); touchPlan(); renderSet(); window.scrollTo(0, y); const f = $(`[data-r=${k}]`); if (f) f.focus({ preventScroll: true }); });
   if ($("#rT")) $("#rT").onchange = e => { if (/^\d\d:\d\d$/.test(e.target.value)) { lsSet("baza-rem", JSON.stringify({ ...rem(), t: e.target.value })); touchPlan(); } };
   if ($("#pSave")) $("#pSave").onclick = async e => { e.target.disabled = true; e.target.textContent = "Сохраняю…"; const ok = await sync(true); if (hubMode !== "set" || setPage || $("#exOv")) return; const y = scrollY; stMsg = ""; renderSet(); window.scrollTo(0, y); $("#pSave").textContent = ok ? "Сохранено" : "Нет связи, попробуй позже"; };

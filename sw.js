@@ -1,5 +1,5 @@
 // Офлайн-кэш. Оболочка — из кэша, данные и ключи — сначала из сети (чтобы обновления доходили), без сети — из кэша.
-const VERSION = "my2r285e";
+const VERSION = "my2rgtwg";
 const CACHE = "baza-" + VERSION;
 const SHELL = ["./", "index.html", "manifest.webmanifest", "icon.svg", "icon-192.png", "icon-512.png", "icon-maskable-512.png", "apple-touch-icon.png", "fonts/inter-cyr.woff2", "fonts/inter-lat.woff2", "fonts/mono-cyr.woff2", "fonts/mono-lat.woff2"];
 const FRESH = ["data.enc", "keys.json"];
@@ -28,7 +28,7 @@ async function notes() {
   const c = new AbortController(), t = setTimeout(() => c.abort(), 27000);
   try { const r = await fetch(s.sc, { method: "POST", credentials: "omit", signal: c.signal, body: JSON.stringify({ a: "note", u: s.uid, d: s.d, t: s.t }) }); const j = await r.json(); return j.s === "ok" ? j.list : []; } catch (e) { return []; } finally { clearTimeout(t); }
 }
-self.addEventListener("push", e => e.waitUntil(notes().then(l => Promise.all((l.length ? l : [{ a: "На режиме", b: "Есть новое. Открой приложение.", go: "home" }]).map((n, i) => self.registration.showNotification(n.a, { body: n.b, icon: "icon-192.png", badge: "icon-192.png", lang: "ru", tag: n.go + "-" + (l.length ? Date.now() + i : "0"), data: { go: n.go } }))))));
+self.addEventListener("push", e => e.waitUntil(notes().then(l => Promise.all((l.length ? l : [{ a: "На режиме", b: "Есть новое. Открой приложение.", go: "home" }]).map((n, i) => self.registration.showNotification(n.a, { body: n.b, icon: "icon-192.png", badge: "icon-192.png", lang: "ru", tag: n.go + "-" + (l.length ? Date.now() + i : "0"), renotify: true, data: { go: n.go } })))).then(() => self.clients.matchAll({ type: "window", includeUncontrolled: true })).then(w => w.forEach(c => c.postMessage({ pushed: 1 })))));
 self.addEventListener("notificationclick", e => {
   e.notification.close(); const go = (e.notification.data || {}).go || "home";
   e.waitUntil(self.clients.matchAll({ type: "window", includeUncontrolled: true }).then(w => { if (w.length) { w[0].postMessage({ go }); return w[0].focus(); } return self.clients.openWindow("./" + (go === "home" ? "" : "?go=" + go)); }));
