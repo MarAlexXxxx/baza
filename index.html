@@ -269,7 +269,11 @@ table.t th { background: var(--hd); color: #fff; font-weight: 700; }
 .sg { display: grid; grid-template-columns: repeat(3, 1fr); border: 1.5px solid #8A97A2; border-radius: 10px; overflow: hidden; } .sg button { min-height: 44px; padding: 4px 2px; background: none; border: 0; color: var(--ink); font: inherit; font-size: 14.5px; font-weight: 700; cursor: pointer; } .sg [aria-pressed=true] { background: #1C2227; color: #FFC400; } :root[data-theme=dark] .sg [aria-pressed=true] { background: #FFC400; color: #15191D; } @media (prefers-color-scheme: dark) { :root:not([data-theme=light]) .sg [aria-pressed=true] { background: #FFC400; color: #15191D; } }
 :root[data-size="xl"] .sg button, :root[data-size="l"] .sg button { font-size: calc(14.5px / var(--tz, 1)); overflow-wrap: normal; } :root[data-size="xl"] .hd.hub p, :root[data-size="l"] .hd.hub p { max-width: 58%; }
 #vHub > *, #vLogin > * { zoom: var(--tz, 1); }
-.nsw { display: flex; justify-content: space-between; align-items: center; gap: 12px; min-height: 48px; cursor: pointer; } .nsw input { width: 26px; height: 26px; flex: none; accent-color: #1E8A50; }
+#exBox { display: flex; flex-direction: column; gap: 8px; } #exBox[hidden] { display: none; } .ex { border: 0; border-radius: 12px; padding: 11px 14px; color: #fff; display: flex; justify-content: space-between; align-items: center; gap: 10px; text-align: left; font: inherit; cursor: pointer; overflow-wrap: anywhere; } .ex b { display: block; font-size: 16.5px; } .ex small { font-size: 14px; } .ex .dd { flex: none; text-align: center; font-size: 26px; font-weight: 900; line-height: 1; } .ex .dd small { display: block; font-size: 12.5px; font-weight: 700; margin-top: 2px; } .ex.g1 { background: #1B7A45; } .ex.y1 { background: #FFC400; color: #15191D; } .ex.r1 { background: #B3261E; }
+#exOv { position: fixed; inset: 0; z-index: 70; background: rgba(5,10,14,.6); display: flex; align-items: flex-end; justify-content: center; } .shx { background: var(--surface); color: var(--ink); width: 100%; max-width: 560px; max-height: 92%; overflow-y: auto; border-radius: 18px 18px 0 0; padding: 18px 16px calc(18px + env(safe-area-inset-bottom, 0px)); display: flex; flex-direction: column; gap: 10px; zoom: var(--tz, 1); animation: shx .2s ease-out; } @keyframes shx { from { transform: translateY(40px); opacity: 0; } } @media (prefers-reduced-motion: reduce) { .shx { animation: none; } } .shx:focus { outline: none; } .shx .big { font-size: 20px; } .shx p { margin: 0; } .shx .btn { justify-content: center; } .shx .btn:not(.primary) { border: 1.5px solid #8A97A2; box-shadow: none; } .shx .btn.r { border-color: #C8322A; } .shx [hidden] { display: none; }
+.ops { display: flex; flex-direction: column; gap: 8px; } .op { display: flex; justify-content: space-between; align-items: center; gap: 10px; min-height: 48px; padding: 8px 13px; border: 1.5px solid #8A97A2; border-radius: 10px; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; } .op span { color: var(--muted); font-size: 14px; } .op[aria-pressed=true] { background: #1C2227; color: #FFC400; border-color: #FFC400; } .op[aria-pressed=true] span { color: #fff; }
+input[type=date], input[type=time] { width: 100%; min-height: 48px; font: inherit; font-size: 16px; padding: 10px 12px; border: 1.5px solid #8A97A2; border-radius: 10px; background: var(--surface); color: var(--ink); }
+.nsw { display: flex; justify-content: space-between; align-items: center; gap: 12px; min-height: 48px; cursor: pointer; } .nsw input { appearance: none; -webkit-appearance: none; margin: 0; width: 48px; height: 28px; flex: none; border-radius: 20px; background: #7F8C96; position: relative; cursor: pointer; transition: background .15s; } .nsw input::after { content: ""; position: absolute; top: 3px; left: 3px; width: 22px; height: 22px; border-radius: 50%; background: #fff; transition: transform .15s; } .nsw input:checked { background: #1E8A50; } .nsw input:checked::after { transform: translateX(20px); } .nsw input:disabled { opacity: .45; } .nsw input:focus-visible { outline: 3px solid #2F8FE8; outline-offset: 2px; }
 #codeOv { position: fixed; inset: 0; z-index: 80; background: rgba(5,10,14,.6); display: flex; align-items: center; justify-content: center; padding: 16px; } #codeOv form { width: 100%; max-width: 380px; }
 </style>
 </head>
@@ -1087,11 +1091,12 @@ async function checkUpd() {
 }
 document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") { checkUpd(); if (DATA) checkAccess(); } });
 setInterval(() => { checkUpd(); if (DATA) checkAccess(); }, 10 * 60 * 1000);
-function showHub() {
+async function showHub() {
   ["#vLoad", "#vLogin", "#frameWrap"].forEach(s => $(s).hidden = true); $("#vHub").hidden = false;
   applyGuard(document, ME);
+  await claim(SESS.uid);
   touchDay();
-  renderHub();
+  renderHub(); syncSoon(2500);
   if (unseenCount() > 0 && !$("#newsOv")) setTimeout(() => showNews(true), 300);
   setTimeout(checkUpd, 1500);
   const g = new URLSearchParams(location.search).get("go"); if (g) { history.replaceState(null, "", location.pathname); goTo(g); }
@@ -1113,15 +1118,16 @@ function renderHub() {
     </div>
     <input type="search" id="iQ" placeholder="Поиск: ОПО, наряд-допуск, УДК…" value="${esc(query)}" aria-label="Поиск по базе">
     <div id="admCard" class="ac" hidden></div>
+    <div id="exBox"></div>
     <div id="hubBody"></div>
     <div class="hubfoot"><button class="btn slim" id="bSet">Настройки${SESS && SESS.t && newReply() ? '<span class="dot"></span>' : ""}</button><button class="btn slim" id="bNews">Что нового${unseenCount() ? '<span class="dot"></span>' : ""}</button>${ROLE === "admin" ? `<button class="btn slim" id="bAdm">Админ</button>` : ""}</div>
-    <p class="small muted">Обновлено: ${esc(DATA.built || "")}<br>Прогресс тестов хранится только на этом устройстве.</p>`;
+    <p class="small muted">Обновлено: ${esc(DATA.built || "")}<br>${SESS && SESS.t ? "Копия прогресса хранится у администратора, см. «Настройки»." : "Прогресс тестов хранится только на этом устройстве."}</p>`;
   THEME_BIND(h);
   if ($("#bAdm")) $("#bAdm").onclick = () => { hubMode = "admin"; renderHub(); };
   $("#bSet").onclick = () => { hubMode = "set"; setPage = ""; stMsg = ""; renderHub(); window.scrollTo(0, 0); };
-  admCard();
+  admCard(); exCards();
   $("#bNews").onclick = () => showNews(false);
-  $("#iQ").oninput = e => { query = e.target.value; renderHubBody(); };
+  $("#iQ").oninput = e => { query = e.target.value; $("#exBox").hidden = query.trim().length >= 2; renderHubBody(); };
   renderHubBody();
 }
 function renderHubBody() {
@@ -1209,7 +1215,7 @@ function sure(t, x, yes) { return new Promise(res => {
   const o = document.createElement("div"); o.id = "codeOv"; o.innerHTML = `<form class="panel" role="dialog" aria-modal="true" aria-label="${t}"><b>${t}</b><p>${x}</p><div class="a2"><button class="btn r" type="submit">${yes}</button><button class="btn" type="button">Отмена</button></div></form>`;
   document.body.appendChild(o); const end = v => { o.remove(); res(v); }; o.querySelector("[type=button]").onclick = () => end(false); o.querySelector("form").onsubmit = e => { e.preventDefault(); end(true); }; o.querySelector("[type=button]").focus();
 }); }
-async function signOut() { if (SESS && SESS.st && SESS.st.push) await Promise.race([pushSet(null).catch(() => {}), new Promise(r => setTimeout(r, 4000))]); await kvDel("sess"); SESS = null; DATA = null; ME = ""; ROLE = ""; hubMode = "home"; query = ""; showLogin(); }
+async function signOut() { clearTimeout(syncT); await Promise.race([sync(), new Promise(r => setTimeout(r, 6000))]); planSent = ""; if (SESS && SESS.st && SESS.st.push) await Promise.race([pushSet(null).catch(() => {}), new Promise(r => setTimeout(r, 4000))]); await kvDel("sess"); SESS = null; DATA = null; ME = ""; ROLE = ""; hubMode = "home"; query = ""; showLogin(); }
 
 function renderSet() {
   const h = $("#vHub"), on = SESS && SESS.t, back = setPage ? "← Настройки" : "← На главную";
@@ -1225,6 +1231,7 @@ const ln = (a, b) => `<div class="ln"><b>${a}</b><span>${b}</span></div>`, nav =
 function setMain(on) {
   const z = lsGet("baza-size") || "", days = SESS ? Math.max(0, OFF_DAYS - Math.floor((Date.now() - (SESS.seen || 0)) / 864e5)) : 0, dev = (SESS && SESS.st && SESS.st.dev) || [];
   return `${on ? setPush() : ""}
+    ${setStudy()}
     <div class="ac"><b class="big">Оформление</b><span class="muted">Тема</span><div class="sg">${[["", "Авто"], ["light", "Светлая"], ["dark", "Тёмная"]].map(([k, t]) => `<button data-th="${k}">${t}</button>`).join("")}</div><span class="muted">Размер текста</span><div class="sg">${[["", "Обычный"], ["l", "Крупный"], ["xl", "Большой"]].map(([k, t]) => `<button data-sz="${k}" aria-pressed="${k === z}">${t}</button>`).join("")}</div></div>
     <div class="ac"><b class="big">Мой доступ</b><div>${ln("Логин", esc((SESS && SESS.login) || ME))}${on ? ln("Это устройство", esc(devLabel(SESS.d))) + (dev.length ? ln("Мои устройства", dev.length + " из " + SESS.st.lim) : "") + nav("cred", "Сменить логин или пароль") : ""}</div><button class="btn" id="sOut">Выйти на этом устройстве</button></div>
     <div class="ac"><b class="big">Данные</b><div>${ln("Версия базы", esc(String(DATA.built || "").replace(/ г\.$/, "")))}${SESS && SESS.keep ? ln("Без связи откроется ещё", days + "&nbsp;дн.") : ""}</div><button class="btn" id="sUpd">Проверить обновление</button><button class="btn r" id="sRst">Сбросить мой прогресс</button></div>
@@ -1244,10 +1251,11 @@ function bindMain(h) {
   if ($("#ntOn")) $("#ntOn").onclick = async () => { const p = await Notification.requestPermission(); if (p !== "granted") { stMsg = ""; return renderSet(); } if (!SESS.st) await checkAccess(); act({ upd: 1, sup: 1 }, 1, "Сейчас придёт пробное уведомление."); };
   if ($("#ntT")) $("#ntT").onclick = () => act(SESS.st.push, 1, "Отправлено. Уведомление придёт в шторку.");
   h.querySelectorAll("[data-k]").forEach(x => x.onchange = () => { const p = { ...SESS.st.push, [x.dataset.k]: x.checked ? 1 : 0 }; act(p, 0, "Сохранено."); });
+  bindStudy(h);
   $("#sOut").onclick = async () => { if (await sure("Выйти?", "Чтобы открыть базу снова, понадобятся логин, пароль и интернет.", "Выйти")) signOut(); };
   $("#sNews").onclick = () => showNews(false);
   $("#sUpd").onclick = async e => { e.target.disabled = true; let j = null; try { j = await (await fetch("version.json?t=" + Date.now(), { cache: "no-store" })).json(); } catch (x) {} if (hubMode !== "set") return; if (j && j.v !== DATA.build) { updShown = false; const o = $("#updBar"); if (o) o.remove(); await checkUpd(); stMsg = "Вышло обновление. Нажми «Обновить» внизу экрана."; } else stMsg = j ? "У тебя последняя версия." : "Нет связи. Попробуй позже."; renderSet(); window.scrollTo(0, 0); };
-  $("#sRst").onclick = async () => { if (!(await sure("Сбросить прогресс?", "Освоенные вопросы и ошибки на этом устройстве сотрутся. Вернуть их будет нельзя.", "Сбросить"))) return; try { DATA.sections.forEach(s => s.key && localStorage.removeItem(s.key)); ["ot-bil-v1", "baza-last"].forEach(k => localStorage.removeItem(k)); } catch (e) {} stMsg = "Прогресс сброшен."; renderSet(); window.scrollTo(0, 0); };
+  $("#sRst").onclick = async () => { if (!(await sure("Сбросить прогресс?", "Освоенные вопросы и ошибки сотрутся на всех твоих устройствах и в копии. Вернуть их будет нельзя.", "Сбросить"))) return; try { DATA.sections.forEach(s => s.key && localStorage.removeItem(s.key)); ["ot-bil-v1", "baza-last"].forEach(k => localStorage.removeItem(k)); lsSet("baza-rt", String(Date.now())); syncSoon(300); } catch (e) {} stMsg = "Прогресс сброшен."; renderSet(); window.scrollTo(0, 0); };
 }
 /* смена логина и пароля */
 const fPass = id => `<label class="f">Текущий пароль<input type="password" id="${id}" autocomplete="current-password" autocapitalize="none"></label>`;
@@ -1279,6 +1287,140 @@ function bindHelp() {
   $("#spS").onclick = async e => { const x = $("#spX").value.trim(); if (x.length < 3) return $("#spX").focus(); e.target.disabled = true; const r = await call("say", { x, i: hex(crypto.getRandomValues(new Uint8Array(4))) }), ok = r && r.s === "ok"; stMsg = ok ? "✓ Сообщение отправлено." : r && r.s === "many" ? "Сегодня уже отправлено 3 сообщения. Дождись ответа." : "Нет связи. Сообщение не отправлено."; if (ok) await checkAccess(); if (hubMode !== "set" || setPage !== "help") return; renderSet(); if (!ok) $("#spX").value = x; };
 }
 const setHome = () => '<div class="ac"><b class="big">iPhone</b><span>1. Открой приложение в Safari.<br>2. Нажми «Поделиться».<br>3. Выбери «На экран „Домой“».</span></div><div class="ac"><b class="big">Android</b><span>1. Открой приложение в Chrome.<br>2. Нажми три точки справа вверху.<br>3. Выбери «Добавить на главный экран» или «Установить приложение».</span></div>';
+
+/* ---------- учёба: экзамены, напоминания, «не гасить экран», копия прогресса ---------- */
+const JL = (k, d) => { try { return JSON.parse(lsGet(k) || "null") ?? d; } catch (e) { return d; } };
+const lsDel = k => { try { localStorage.removeItem(k); } catch (e) {} };
+const yek = (t = Date.now()) => new Date(t + 5 * 36e5).toISOString().slice(0, 10);          // день, по которому скрипт шлёт напоминания
+const today = () => { const d = new Date(); return new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate())).toISOString().slice(0, 10); };
+const daysTo = d => Math.round((Date.parse(d) - Date.parse(today())) / 864e5);
+const plr = (n, a, b, c) => n % 10 === 1 && n % 100 !== 11 ? a : n % 10 > 1 && n % 10 < 5 && !(n % 100 > 11 && n % 100 < 15) ? b : c;
+const MES = "января февраля марта апреля мая июня июля августа сентября октября ноября декабря".split(" ");
+const dRu = d => +d.slice(8) + " " + MES[+d.slice(5, 7) - 1];
+const EXAMS = [["gnvp", "ГНВП"], ["sosudy", "Сосуды под давлением"], ["strop", "Стропальщики"], ["ot", "Охрана труда"], ["pmla", "ПМЛА"]];
+const exams = () => JL("baza-ex", []).filter(e => e && /^\d{4}-\d\d-\d\d$/.test(e.d) && daysTo(e.d) >= 0).sort((a, b) => a.d < b.d ? -1 : 1);
+const rem = () => ({ on: 1, day: 0, t: "20:00", ...JL("baza-rem", {}) });
+function exLeft(id) { const s = DATA.sections.find(x => x.id === id && x.html); return s && s.total ? Math.max(0, s.total - (progress(s) || 0)) : 0; }
+const perDay = (id, n) => { const l = exLeft(id), k = l && Math.ceil(l / Math.max(1, n)); return k ? `по ${k} ${plr(k, "вопросу", "вопроса", "вопросов")} в день` : ""; };
+function touchPlan() { lsSet("baza-et", String(Date.now())); syncSoon(500); }
+
+/* плашки на главной */
+function exCards() {
+  const b = $("#exBox"); if (!b) return;
+  b.innerHTML = exams().map(e => { const n = daysTo(e.d), p = n <= 30 && n > 0 ? perDay(e.id, n) : ""; return `<button class="ex ${n <= 7 ? "r1" : n <= 30 ? "y1" : "g1"}" data-ex="${esc(e.id)}"><span><b>${esc(e.n)}</b><small>${dRu(e.d)}${p ? " · " + p : ""}</small></span><span class="dd">${n ? `${n}<small>${plr(n, "день", "дня", "дней")}</small>` : "<small>сегодня</small>"}</span></button>`; }).join("") + '<button class="btn slim" id="exAdd">+ Добавить проверку знаний</button>';
+  b.querySelectorAll("[data-ex]").forEach(x => x.onclick = () => exDate(exams().find(e => e.id === x.dataset.ex)));
+  $("#exAdd").onclick = exPick;
+}
+/* шторка снизу */
+function sheetUp(html, label) {
+  const old = $("#exOv"), back = old ? old._back : document.activeElement; if (old) old.remove();
+  const o = document.createElement("div"); o.id = "exOv"; o._back = back; o.innerHTML = `<div class="shx" tabindex="-1" role="dialog" aria-modal="true" aria-label="${label}">${html}</div>`; document.body.appendChild(o);
+  const close = () => { o.remove(); if (back && back.isConnected) back.focus(); }; o.onclick = e => { if (e.target === o) close(); }; o.onkeydown = e => { if (e.key === "Escape") close(); }; o._close = close; o.firstChild.focus({ preventScroll: true }); return o;
+}
+function exPick() {
+  if (exams().length >= 10) { sheetUp('<b class="big">Уже 10 экзаменов</b><p>Удали ненужный, чтобы добавить новый.</p><button class="btn" id="exX">Понятно</button>', "Экзамены"); $("#exX").onclick = () => $("#exOv")._close(); return; }
+  const have = new Set(exams().map(e => e.id)); let id = "";
+  const o = sheetUp(`<b class="big">Какая проверка знаний?</b><div class="ops">${EXAMS.map(([k, t]) => `<button class="op" data-e="${k}" aria-pressed="false"><b>${t}</b>${have.has(k) ? "<span>дата уже есть</span>" : ""}</button>`).join("")}<button class="op" data-e="x" aria-pressed="false"><b>Другой экзамен</b><span>своё название</span></button></div><label class="f" id="exNm" hidden>Название<input type="text" id="exN" maxlength="30" autocomplete="off"></label><button class="btn primary" id="exGo" disabled>Дальше</button><button class="btn" id="exX">Отмена</button>`, "Выбор экзамена");
+  const chk = () => { $("#exGo").disabled = !id || (id === "x" && $("#exN").value.trim().length < 2); };
+  o.querySelectorAll("[data-e]").forEach(x => x.onclick = () => { id = x.dataset.e; o.querySelectorAll("[data-e]").forEach(z => z.setAttribute("aria-pressed", String(z === x))); $("#exNm").hidden = id !== "x"; if (id === "x") $("#exN").focus(); chk(); });
+  $("#exN").oninput = chk; $("#exX").onclick = o._close;
+  $("#exGo").onclick = () => exDate(exams().find(e => e.id === id) || (id === "x" ? { id: "x" + hex(crypto.getRandomValues(new Uint8Array(4))), n: $("#exN").value.trim() } : { id, n: EXAMS.find(e => e[0] === id)[1] }), true);
+}
+function exDate(e, pick) {
+  if (!e) return; const has = !!e.d, max = new Date(Date.now() + 5 * 365 * 864e5).toISOString().slice(0, 10), push = SESS && SESS.st && SESS.st.push;
+  const o = sheetUp(`<b class="big">${esc(e.n)}</b><label class="f">Когда проверка знаний?<input type="date" id="exD" min="${today()}" max="${max}" value="${e.d || ""}"></label><p class="muted" id="exI" role="status"></p><button class="btn primary" id="exS">Сохранить</button>${has ? '<button class="btn r" id="exDel">Удалить</button>' : ""}<button class="btn" id="exX">${pick ? "Назад" : "Закрыть"}</button>`, "Дата экзамена");
+  const ok = () => { const v = $("#exD").value; return /^\d{4}-\d\d-\d\d$/.test(v) && daysTo(v) >= 0 && v <= max ? v : ""; };
+  const info = () => { const v = ok(), n = v && daysTo(v), l = exLeft(e.id); $("#exS").disabled = !v; $("#exI").textContent = !v ? ($("#exD").value ? "Выбери сегодняшний день или позже." : "") : (n ? `${plr(n, "Остался", "Осталось", "Осталось")} ${n} ${plr(n, "день", "дня", "дней")}.` : "Проверка сегодня.") + (l && n ? ` Не освоено ${l} ${plr(l, "вопрос", "вопроса", "вопросов")}, это ${perDay(e.id, n)}.` : "") + (push ? "" : " Чтобы приходили напоминания, включи уведомления в «Настройках»."); };
+  $("#exD").oninput = info; info(); $("#exX").onclick = () => pick ? exPick() : o._close();
+  const put = l => { lsSet("baza-ex", JSON.stringify(l)); touchPlan(); o._close(); if (!$("#vHub").hidden && hubMode === "home") exCards(); };
+  $("#exS").onclick = () => { const d = ok(); if (d) put(exams().filter(x => x.id !== e.id).concat([{ id: e.id, n: e.n, d }])); };
+  if (has) $("#exDel").onclick = () => put(exams().filter(x => x.id !== e.id));
+}
+
+/* карточки в «Настройках» */
+function setStudy() {
+  const r = rem(), sw = (k, t, d, on, off) => `<label class="nsw"><span><b>${t}</b><br><span class="muted">${d}</span></span><input type="checkbox" role="switch" data-r="${k}" ${on ? "checked" : ""} ${off ? "disabled" : ""}></label>`, on = SESS && SESS.t, t = +lsGet("baza-pt") || 0, wl = "wakeLock" in navigator;
+  return `<div class="ac"><b class="big">Учёба</b>${on ? sw("on", "Напоминать об экзаменах", "За 30 дней, за неделю и накануне", r.on) + sw("day", "Напоминать каждый день", "Если сегодня ещё не занимался", r.day) + (r.day ? `<label class="f">Во сколько<input type="time" id="rT" value="${r.t}"></label>` : "") + (SESS.st && !SESS.st.push && (r.on || r.day) ? '<span class="muted">Напоминания придут, когда включишь уведомления.</span>' : "") : ""}${sw("awake", "Не гасить экран", wl ? "Пока открыт раздел. Быстрее садит батарею" : "Этот телефон так не умеет", lsGet("baza-awake") === "1" && wl, !wl)}</div>
+    ${on ? `<div class="ac"><b class="big">Прогресс</b><span class="${t ? "okc" : "muted"}">${t ? "✓ Копия сохранена: " + ago(t) : "Копии пока нет"}</span><span class="muted">На новом телефоне приложение предложит её вернуть. Копия лежит у администратора: номера вопросов, счёт ответов и даты экзаменов.</span><button class="btn" id="pSave">Сохранить сейчас</button></div>` : ""}`;
+}
+function bindStudy(h) {
+  h.querySelectorAll("[data-r]").forEach(x => x.onchange = () => { const k = x.dataset.r, y = scrollY; if (k === "awake") return lsSet("baza-awake", x.checked ? "1" : ""); lsSet("baza-rem", JSON.stringify({ ...rem(), [k]: x.checked ? 1 : 0 })); touchPlan(); renderSet(); window.scrollTo(0, y); const f = $(`[data-r=${k}]`); if (f) f.focus({ preventScroll: true }); });
+  if ($("#rT")) $("#rT").onchange = e => { if (/^\d\d:\d\d$/.test(e.target.value)) { lsSet("baza-rem", JSON.stringify({ ...rem(), t: e.target.value })); touchPlan(); } };
+  if ($("#pSave")) $("#pSave").onclick = async e => { e.target.disabled = true; e.target.textContent = "Сохраняю…"; const ok = await sync(true); if (hubMode !== "set" || setPage || $("#exOv")) return; const y = scrollY; stMsg = ""; renderSet(); window.scrollTo(0, y); $("#pSave").textContent = ok ? "Сохранено" : "Нет связи, попробуй позже"; };
+}
+
+/* не гасить экран, пока открыт раздел */
+let wake = null;
+async function keepAwake() {
+  const need = lsGet("baza-awake") === "1" && !$("#frameWrap").hidden && document.visibilityState === "visible";
+  if (!need) { if (wake) { const w = wake; wake = null; w.release().catch(() => {}); } return; }
+  if (wake || !navigator.wakeLock) return;
+  try { const w = await navigator.wakeLock.request("screen"); wake = w; w.addEventListener("release", () => { if (wake === w) wake = null; }); if ($("#frameWrap").hidden) keepAwake(); } catch (e) {}
+}
+document.addEventListener("visibilitychange", () => { keepAwake(); if (document.visibilityState === "hidden") sync(); });
+
+/* ---------- прогресс: свой у каждого логина ---------- */
+const BIL = "ot-bil-v1", pKeys = () => DATA.sections.filter(s => s.key).map(s => s.key).concat([BIL]);
+const mine = () => pKeys().concat(["baza-ex", "baza-rem", "baza-et", "baza-rt", "baza-pt", "baza-link", "baza-last", "baza-days", "baza-study", "baza-ph"]);
+async function claim(uid) {
+  const own = lsGet("baza-own"); if (own === uid) return;
+  if (own) { const o = {}; mine().forEach(k => { const v = lsGet(k); if (v != null) o[k] = v; }); await kvSet("st_" + own, o); mine().forEach(lsDel); const n = await kvGet("st_" + uid); if (n) Object.entries(n).forEach(([k, v]) => lsSet(k, v)); }
+  lsSet("baza-own", uid);
+}
+/* копия: { v, rt — когда сбросили, et — когда меняли экзамены, ex, rem, p: { раздел: "вопрос:подряд:верно:неверно:ошибка,…" }, o: прочее, b: билеты ОТ } */
+const n9 = v => Math.max(0, Math.min(99, v | 0));
+function pack() {
+  const c = { v: 1, sd: lsGet("baza-study") || "", rt: +lsGet("baza-rt") || 0, et: +lsGet("baza-et") || 0, ex: exams(), rem: rem(), p: {}, o: {}, b: JL(BIL, {}) };
+  for (const s of DATA.sections) { if (!s.key) continue; const { q, ...o } = JL(s.key, {}); const l = Object.entries(q || {}).filter(([, r]) => r && (r.c || r.w || r.s)); if (l.length) c.p[s.id] = l.map(([id, r]) => [encodeURIComponent(id).replace(/:/g, "%3A"), n9(r.s), n9(r.c), n9(r.w), r.err ? 1 : 0].join(":")).join(","); if (Object.values(o).some(x => x && Object.keys(x).length)) c.o[s.id] = o; }
+  return c;
+}
+const rows = t => { const m = {}; String(t || "").split(",").forEach(x => { const a = x.split(":"); if (a.length === 5) m[a[0]] = a.slice(1).map(Number); }); return m; };
+const better = (a, b) => !a ? b : !b ? a : Math.min(a[0], 2) !== Math.min(b[0], 2) ? (a[0] > b[0] ? a : b) : a[1] + a[2] >= b[1] + b[2] ? a : b;
+function merge(a, b) {   // a — телефон, b — копия
+  if (!b || a.rt > b.rt) b = { ...(b || {}), p: {}, o: {}, b: {} }; else if (b.rt > a.rt) a = { ...a, rt: b.rt, p: {}, o: {}, b: {} };
+  const p = {}, o = {}, t = { ...b.b };
+  for (const s of new Set([...Object.keys(a.p), ...Object.keys(b.p || {})])) { const x = rows(a.p[s]), y = rows((b.p || {})[s]), l = [...new Set([...Object.keys(x), ...Object.keys(y)])]; p[s] = l.map(i => i + ":" + better(x[i], y[i]).join(":")).join(","); }
+  for (const s of new Set([...Object.keys(a.o), ...Object.keys(b.o || {})])) { const x = a.o[s] || {}, y = (b.o || {})[s] || {}; o[s] = {}; for (const k of new Set([...Object.keys(x), ...Object.keys(y)])) o[s][k] = x[k] && typeof x[k] === "object" && !Array.isArray(x[k]) ? { ...y[k], ...x[k] } : x[k] ?? y[k]; }
+  for (const i in a.b) t[i] = Math.max(a.b[i], t[i] ?? 0);
+  const e = (b.et || 0) > a.et ? b : a; const sd = [a.sd, b.sd || ""].sort()[1]; return { v: 1, sd, rt: a.rt, et: e.et || 0, ex: e.ex || [], rem: e.rem || a.rem, p, o, b: t };
+}
+function unpack(c) {
+  for (const s of DATA.sections) { if (!s.key) continue; const m = rows(c.p[s.id]), q = {}; Object.entries(m).forEach(([i, r]) => { q[decodeURIComponent(i)] = { s: r[0], c: r[1], w: r[2], ...(r[3] ? { err: 1 } : {}) }; }); const v = { ...(c.o[s.id] || {}), q }; if (Object.keys(m).length || c.o[s.id]) lsSet(s.key, JSON.stringify(v)); else lsDel(s.key); }
+  if (Object.keys(c.b).length) lsSet(BIL, JSON.stringify(c.b)); else lsDel(BIL);
+  if (c.sd) lsSet("baza-study", c.sd); lsSet("baza-ex", JSON.stringify(c.ex)); lsSet("baza-rem", JSON.stringify(c.rem)); lsSet("baza-et", String(c.et)); lsSet("baza-rt", String(c.rt));
+}
+const ascii = o => JSON.stringify(o).replace(/[\u007f-\uffff]/g, c => "\\u" + c.charCodeAt(0).toString(16).padStart(4, "0"));
+const done2 = c => Object.values(c.p || {}).reduce((n, t) => n + Object.values(rows(t)).filter(r => r[0] >= 2).length, 0), empty = c => !Object.keys(c.p || {}).length && !Object.keys(c.b || {}).length && !(c.ex || []).length;
+const shape = () => ascii(pack()) + yek();
+let syncing = null, syncT = 0, planSent = "", sentIn = "";
+function syncSoon(ms = 3000) { clearTimeout(syncT); syncT = setTimeout(() => sync(), ms); }
+const sync = force => syncing || (syncing = doSync(force).catch(() => false).finally(() => { syncing = null; }));
+async function doSync(force) {
+  const s = SESS; if (!s || !s.t || !DATA || lsGet("baza-own") !== s.uid) return false;
+  const linked = lsGet("baza-link") === "1"; if (!force && linked && (lsGet("baza-ph") === shape() || (!$("#frameWrap").hidden && sentIn === shape()))) return true;
+  if ($("#exOv") && !linked) return false;
+  const g = await call("load"); if (!g || g.s !== "ok" || SESS !== s) return false;
+  let c = null; try { c = g.x ? JSON.parse(g.x) : null; } catch (e) {} if (c && c.v !== 1) c = null;
+  if (!linked) { if (c && !empty(c)) { askBack(c, g.t); return false; } lsSet("baza-link", "1"); }
+  const m = merge(pack(), c), home = $("#frameWrap").hidden; let x = ascii(m); if (x.length > 24000) x = ascii({ ...m, o: {} });
+  if (home) { const was = ascii(pack()); unpack(m); if (ascii(pack()) !== was && !$("#vHub").hidden && hubMode === "home" && !query) renderHub(); }   // открытый раздел держит ответы у себя, его не трогаем
+  const sh = shape(), r = await call("save", { x, day: m.sd }); if (!r || r.s !== "ok" || SESS !== s) return false;
+  lsSet("baza-pt", String(r.t)); if (home) lsSet("baza-ph", sh); else sentIn = sh;
+  const R = rem(), pl = { ex: exams().map(e => ({ ...e, left: exLeft(e.id) })), on: R.on, day: R.day ? toYek(R.t) : "" }, ps = JSON.stringify(pl);
+  if (ps !== planSent) { const q = await call("plan", pl); if (q && q.s === "ok") planSent = ps; else { lsDel("baza-ph"); return false; } }
+  return true;
+}
+/* время на телефоне → время, по которому живёт скрипт */
+function toYek(t) { const m = ((+t.slice(0, 2) * 60 + +t.slice(3) + new Date().getTimezoneOffset() + 300) % 1440 + 1440) % 1440; return String(Math.floor(m / 60)).padStart(2, "0") + ":" + String(m % 60).padStart(2, "0"); }
+function askBack(c, t) {
+  if ($("#newsOv") || $("#codeOv") || !$("#frameWrap").hidden || $("#vHub").hidden) return syncSoon(2000);
+  const n = done2(c), e = (c.ex || []).length, s = SESS, ln2 = (a, b) => `<div class="ln"><b>${a}</b><span>${b}</span></div>`;
+  const o = sheetUp(`<b class="big">Вернуть прогресс?</b><span>Нашлась копия: ${ago(t)}.</span><div>${ln2("Освоено", n + " " + plr(n, "вопрос", "вопроса", "вопросов"))}${ln2("Экзамены", e ? e + " " + plr(e, "дата", "даты", "дат") : "нет")}</div><button class="btn primary" id="bkY">Вернуть</button><button class="btn" id="bkN">Начать с нуля</button><p class="muted">Если вопросы уже есть и на телефоне, и в копии, берём лучший результат. «Начать с нуля» сотрёт и копию.</p>`, "Прогресс");
+  const go = () => { lsSet("baza-link", "1"); o._close(); renderHub(); sync(true); };
+  $("#bkY").onclick = () => { if (SESS !== s) return o._close(); unpack(merge(pack(), c)); go(); };
+  $("#bkN").onclick = async () => { if (SESS !== s) return o._close(); if (!(await sure("Начать с нуля?", "Сохранённая копия сотрётся, вернуть её будет нельзя.", "Начать с нуля"))) return; pKeys().forEach(lsDel); lsSet("baza-ex", "[]"); lsSet("baza-rt", String(Date.now())); lsSet("baza-et", String(Date.now())); go(); };
+}
+setInterval(() => { if (document.visibilityState === "visible") sync(); }, 120000);
 
 /* ---------- тема, «продолжить», дни подряд ---------- */
 const SKIN = "@font-face { font-family: \"Inter\"; font-style: normal; font-weight: 100 900; font-display: swap; src: url(fonts/inter-cyr.woff2) format(\"woff2\"); unicode-range: U+0301,U+0400-045F,U+0490-0491,U+04B0-04B1,U+2116; }@font-face { font-family: \"Inter\"; font-style: normal; font-weight: 100 900; font-display: swap; src: url(fonts/inter-lat.woff2) format(\"woff2\"); unicode-range: U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD; }@font-face { font-family: \"JetBrains Mono\"; font-style: normal; font-weight: 400 800; font-display: swap; src: url(fonts/mono-cyr.woff2) format(\"woff2\"); unicode-range: U+0301,U+0400-045F,U+0490-0491,U+04B0-04B1,U+2116; }@font-face { font-family: \"JetBrains Mono\"; font-style: normal; font-weight: 400 800; font-display: swap; src: url(fonts/mono-lat.woff2) format(\"woff2\"); unicode-range: U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD; }:root {--bg: #E9ECEF; --surface: #FFFFFF; --sunk: #EEF1F3; --ink: #15191D; --muted: #5F6B75; --line: #D5DADF;--accent: #D6362B; --accent-ink: #FFFFFF; --steel: #1F5FA8; --steel-soft: #DDE8F5;--ok: #1E8A50; --ok-soft: #DCF3E5; --bad: #C8322A; --bad-soft: #FBE2DF; --warn: #8A5A00; --warn-soft: #FFF6D6;--hd: #1C2227; --hd2: #2A3238; --y: #FFC400; --y-sh: #C99A00; --sh: #CFD5DA; --pri: #1C2227; --pri-ink: #FFC400; --pri-sh: #000;--f-display: \"Inter\", \"Segoe UI\", Roboto, Arial, sans-serif;--f-body: \"Inter\", \"Segoe UI\", Roboto, Arial, sans-serif;--f-mono: \"JetBrains Mono\", Consolas, Menlo, monospace;}@media (prefers-color-scheme: dark) {:root:not([data-theme=\"light\"]) {--bg: #14191D; --surface: #20272D; --sunk: #2A3238; --ink: #E4E9ED; --muted: #9AA6B0; --line: #333D45;--accent: #FF6B5E; --accent-ink: #1A0606; --steel: #7FB2EC; --steel-soft: #1D3350;--ok: #4FD08C; --ok-soft: #173327; --bad: #FF7A72; --bad-soft: #3A1E1D; --warn: #FFC94A; --warn-soft: #2B2410;--hd: #0D1114; --hd2: #20272D; --sh: #0B0E10; --pri: #FFC400; --pri-ink: #1C2227; --pri-sh: #C99A00;}}:root[data-theme=\"dark\"] {--bg: #14191D; --surface: #20272D; --sunk: #2A3238; --ink: #E4E9ED; --muted: #9AA6B0; --line: #333D45;--accent: #FF6B5E; --accent-ink: #1A0606; --steel: #7FB2EC; --steel-soft: #1D3350;--ok: #4FD08C; --ok-soft: #173327; --bad: #FF7A72; --bad-soft: #3A1E1D; --warn: #FFC94A; --warn-soft: #2B2410;--hd: #0D1114; --hd2: #20272D; --sh: #0B0E10; --pri: #FFC400; --pri-ink: #1C2227; --pri-sh: #C99A00;}body { font-family: var(--f-body); overflow-x: clip; }h1, h2, h3 { font-family: var(--f-display); letter-spacing: -.01em; }h2, h3 { font-weight: 800; }.eyebrow { color: var(--muted); }.hd { margin: -16px calc(50% - 50vw / var(--tz, 1)) 0; padding: 16px max(16px, calc(50vw / var(--tz, 1) - 324px)) 26px; background: var(--hd); color: #fff; position: relative; overflow: hidden; display: flex; flex-direction: column; gap: 8px; }.hd::after { content: \"\"; position: absolute; left: 0; right: 0; bottom: 0; height: 8px; background: repeating-linear-gradient(-45deg, var(--y) 0 12px, #1C2227 12px 24px); }.hd > * { position: relative; z-index: 1; }.hd header { display: flex; flex-direction: column; gap: 8px; }.hd h1 { font-weight: 900; font-size: 27px; line-height: 1.02; letter-spacing: -.02em; text-transform: uppercase; color: #fff; }.hd .eyebrow, .hd a.eyebrow { color: var(--y); letter-spacing: .14em; }.hd .muted, .hd p { color: #B7C0C8; font-size: 14px; line-height: 1.45; }.hd .btn, .hd .btn.ghost { background: var(--hd2); color: #fff; box-shadow: none; border: 0; }.hd .row.between { gap: 8px; }.hd svg { position: relative; }.hd .pipe { position: absolute; z-index: 0; right: -46px; top: 30px; width: 150px; height: 26px; border-radius: 13px; background: linear-gradient(#FFD84D, #E0A800); transform: rotate(-18deg); box-shadow: 0 6px 0 rgba(0,0,0,.25); opacity: .95; }.hd .pipe2 { position: absolute; z-index: 0; right: -58px; top: 74px; width: 130px; height: 18px; border-radius: 9px; background: linear-gradient(#6FD18A, #2F9E57); transform: rotate(-18deg); }.hd.pipes h1, .hd.pipes header > p, .hd.pipes > p { padding-right: 70px; }.panel, .fig, .schemewrap, .tblwrap, .bigcard, .safe-item, .stepbox, .hit { border: 0 !important; box-shadow: 0 3px 0 var(--sh); border-radius: 14px; }.panel { padding: 16px; }.bigcard { border-radius: 14px; }.bigcard svg { border-radius: 12px; }.stat { background: var(--surface); box-shadow: 0 3px 0 var(--sh); border-radius: 10px; }.stat b { font-weight: 800; }.btn { border: 0; border-radius: 12px; font-weight: 800; box-shadow: 0 3px 0 var(--sh); }.btn.primary { background: var(--pri); color: var(--pri-ink); box-shadow: 0 3px 0 var(--pri-sh); letter-spacing: .02em; }.btn.ghost { background: transparent; box-shadow: none; }.btn:active:not(:disabled) { transform: translateY(2px); box-shadow: 0 1px 0 var(--sh); }.btn.primary:active:not(:disabled) { box-shadow: 0 1px 0 var(--pri-sh); }.chip { border: 0; border-radius: 10px; font-weight: 700; background: var(--surface); box-shadow: 0 2px 0 var(--sh); }.chip[aria-pressed=\"true\"] { background: var(--pri); color: var(--pri-ink); box-shadow: 0 2px 0 var(--pri-sh); }.opt { border: 2px solid transparent; border-radius: 12px; box-shadow: 0 3px 0 var(--sh); }.opt.right { border-color: var(--ok); } .opt.wrong { border-color: var(--bad); }.search, input[type=\"search\"] { border: 0; border-radius: 12px; box-shadow: 0 2px 0 var(--sh); }.bar { height: 7px; border-radius: 4px; }ol.steps > li::before { width: 28px; height: 28px; background: var(--pri); color: var(--pri-ink); font-weight: 800; }.warnbox { position: relative; overflow: hidden; padding: 20px 13px 11px; border-radius: 12px; box-shadow: 0 3px 0 #E0C97A; }.warnbox::before { content: \"\"; position: absolute; left: 0; right: 0; top: 0; height: 9px; background: repeating-linear-gradient(-45deg, #FFC400 0 10px, #1C2227 10px 20px); }.dangerbox { border-radius: 12px; box-shadow: 0 3px 0 var(--sh); }.okbox { border-radius: 12px; box-shadow: 0 3px 0 var(--sh); }:root[data-theme=\"dark\"] .warnbox { box-shadow: 0 3px 0 var(--sh); }@media (prefers-color-scheme: dark) { :root:not([data-theme=\"light\"]) .warnbox { box-shadow: 0 3px 0 var(--sh); } }.plate { background: #1F5FA8; color: #fff; border-radius: 8px; padding: 11px 16px; position: relative; box-shadow: inset 0 0 0 2px rgba(255,255,255,.33); font-size: 15px; line-height: 1.45; }.plate::before, .plate::after { content: \"\"; position: absolute; top: 7px; width: 6px; height: 6px; border-radius: 50%; background: #CFE0F5; }.plate::before { left: 6px; } .plate::after { right: 6px; }.simbox, .stv { background: #fff; border: 0; border-radius: 10px; box-shadow: 0 0 0 6px var(--hd), 0 9px 0 var(--sh); margin: 6px; }table.t th { background: var(--hd); color: #fff; font-weight: 700; }.tabs { background: var(--hd); border-top: 0; }.tab { color: #8D99A4; font-weight: 600; }.tab[aria-current=\"page\"] { color: var(--y); font-weight: 700; }.hstats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }.hstats > div { background: var(--hd2); border-radius: 10px; padding: 8px 10px; }.hstats b { display: block; font: 800 21px var(--f-mono); color: #fff; }.hstats b small { font-size: 12px; color: #8D99A4; }.hstats span { font-size: 11px; color: #AAB4BD; }.thsw { display: inline-flex; gap: 2px; background: var(--hd2); border-radius: 10px; padding: 3px; flex: none; }.thsw button, #bzTop .thsw button { appearance: none; border: 0; background: none; color: #AAB4BD; border-radius: 7px; min-height: 28px; padding: 3px 8px; font: 700 12px var(--f-body); cursor: pointer; }.thsw button[aria-pressed=\"true\"], #bzTop .thsw button[aria-pressed=\"true\"] { background: var(--y); color: #1C2227; }.grid2:has(> .btn) { display: flex; flex-wrap: wrap; } .grid2:has(> .btn) > * { flex: 1 1 40%; } .grid2 > .btn { overflow-wrap: break-word; max-width: 100%; }.hd h1 { font-size: calc(27px / var(--tz, 1)); }.uw { overflow-x: auto; }:root[data-size=\"l\"] #app, :root[data-size=\"xl\"] #app, :root[data-size=\"l\"] #vHub, :root[data-size=\"xl\"] #vHub { overflow-wrap: anywhere; -webkit-hyphens: auto; hyphens: auto; }#app .tblwrap, #app .uw table { overflow-wrap: normal; }";
@@ -1326,10 +1468,10 @@ function openSection(id, ch, sf) {
   f.onload = () => { if (sf) f.contentWindow.postMessage({ baza: "open", safe: sf }, "*"); else if (ch) f.contentWindow.postMessage({ baza: "open", ch }, "*"); };
   f.srcdoc = s.html.replaceAll("/*THREE_LIB*/", () => DATA.three || "").replace(/<body([^>]*)>/i, "<body$1>" + BRIDGE);
   old.replaceWith(f);
-  $("#frameWrap").hidden = false; $("#vHub").hidden = true;
+  $("#frameWrap").hidden = false; $("#vHub").hidden = true; lsSet("baza-study", yek()); keepAwake(); syncSoon(8000);
   try { history.pushState({ sec: id }, ""); } catch (e) {}
 }
-function closeFrame() { CUR = null; $("#frameWrap").hidden = true; const o = $("#frame"), n = document.createElement("iframe"); n.id = "frame"; n.title = "Раздел"; n.setAttribute("allow", "clipboard-write"); o.replaceWith(n); $("#vHub").hidden = false; renderHub(); }
+function closeFrame() { CUR = null; $("#frameWrap").hidden = true; const o = $("#frame"), n = document.createElement("iframe"); n.id = "frame"; n.title = "Раздел"; n.setAttribute("allow", "clipboard-write"); o.replaceWith(n); $("#vHub").hidden = false; renderHub(); keepAwake(); syncSoon(1500); }
 window.addEventListener("popstate", () => { window.REPORT.close(); if (!$("#frameWrap").hidden) closeFrame(); });
 window.addEventListener("message", e => {
   if (e.source !== $("#frame").contentWindow) return;
