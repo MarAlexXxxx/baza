@@ -971,6 +971,7 @@ async function checkAccess() {
     if (!k.users[s.uid]) { await wipe("Доступ закрыт. Обратись к тому, кто его выдал."); return false; }
     if (k.kv !== s.kv) { await wipe("Доступ обновлён. Войди ещё раз."); return false; }
     if (k.sc && !s.t) { await wipe("Доступ обновлён. Войди ещё раз."); return false; }
+    if (k.sc && s.sc !== k.sc) { s.sc = k.sc; if (s.keep) await kvSet("sess", s); }   // скрипт переехал на новый адрес
     if (!s.sc) { s.seen = Date.now(); if (s.keep) await kvSet("sess", s); return true; }
   }
   // отметку «проверено» при включённом скрипте ставит только его ответ
