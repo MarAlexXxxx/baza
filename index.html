@@ -1048,7 +1048,7 @@ $("#fLogin").addEventListener("submit", async e => {
   } catch (err) {
     if (err.lock) { $("#iPass").value = ""; await kvDel("sess"); await showLock(err.lock); return; }
     $("#vLoad").hidden = true; $("#vLogin").hidden = false; KEYINFO = null;
-    $("#eLogin").textContent = err.say ? err.say : err.message === "bad" ? "Неверный логин или пароль." : "Не удалось загрузить данные. Проверь интернет и попробуй ещё раз.";
+    $("#eLogin").textContent = err.say ? err.say : err.message === "bad" ? "Неверный логин или пароль." : err.name === "OperationError" ? "База обновляется. Попробуй через 10 минут." : "База не скачалась. Проверь интернет и нажми «Войти» ещё раз.";
   } finally { $("#bLogin").disabled = false; $("#bLogin").textContent = "Войти"; }
 });
 

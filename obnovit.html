@@ -1,0 +1,18 @@
+<!DOCTYPE html>
+<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>На режиме: обновление</title>
+<style>body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;background:#15191D;color:#fff;font:17px/1.5 system-ui,sans-serif;text-align:center}main{padding:24px;max-width:360px}b{font-size:22px}a{display:block;margin-top:18px;padding:14px;border-radius:10px;background:#FFC400;color:#15191D;font-weight:700;text-decoration:none}[hidden]{display:none}</style></head>
+<body><main><b id="t">Обновляю приложение…</b><p id="p">Несколько секунд. Прогресс сохранится.</p><a id="a" href="./" hidden>Открыть приложение</a></main>
+<script>
+// старая версия осталась в памяти телефона: убираем только её файлы. Прогресс и вход лежат отдельно, их не трогаем
+(async () => {
+  let ok = false;
+  try {
+    const r = await fetch("version.json?t=" + Date.now(), { cache: "no-store" }); if (!r.ok) throw 0;
+    if ("serviceWorker" in navigator) for (const g of await navigator.serviceWorker.getRegistrations()) if (new URL(g.scope).pathname === new URL("./", location.href).pathname) await g.unregister();
+    if (window.caches) for (const k of await caches.keys()) if (k.startsWith("baza-")) await caches.delete(k);
+    for (const u of ["./", "index.html", "keys.json"]) await fetch(u, { cache: "reload" }).catch(() => {});
+    ok = true;
+  } catch (e) {}
+  if (ok) location.replace("./"); else { document.getElementById("t").textContent = "Нет связи"; document.getElementById("p").textContent = "Проверь интернет и нажми кнопку."; const a = document.getElementById("a"); a.hidden = false; a.textContent = "Повторить"; a.href = "obnovit.html"; }
+})();
+</script></body></html>
