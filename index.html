@@ -405,6 +405,213 @@ function revealMark(im, cv) {
   c.putImageData(a, 0, 0); cv.style.display = "block";
 }
 window.ME_NAME = () => ME;
+/* ---------- «Сообщить об ошибке»: текст с номером уходит в форму, фото — только через «Поделиться» ---------- */
+window.REPORT = (() => {
+  const MAX = 3, SIDE = 1600, CSS = `
+#rpOv{position:fixed;inset:0;z-index:75;background:rgba(5,10,14,.6);display:flex;align-items:flex-end;justify-content:center}
+#rpOv .rp{background:var(--surface);color:var(--ink);width:100%;max-width:560px;max-height:100%;overflow-y:auto;border-radius:16px 16px 0 0;padding:16px 16px calc(16px + env(safe-area-inset-bottom,0px));display:flex;flex-direction:column;gap:11px}
+#rpOv .rp>*{flex:none}
+#rpOv h2{font-size:20px;margin:0;display:flex;justify-content:space-between;align-items:center;gap:8px}
+#rpOv .rx{appearance:none;border:0;background:none;color:var(--muted);font-size:22px;width:44px;height:44px;margin:-10px -10px -10px 0;cursor:pointer}
+#rpOv .rm{font-size:14px;color:var(--muted);overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+#rpOv textarea{width:100%;font:inherit;font-size:16px;padding:10px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink);resize:vertical;-webkit-user-select:text;user-select:text}
+#rpOv .rw{background:#FFF6D6;color:#15191D;border-left:5px solid #FFC400;border-radius:8px;padding:9px 11px;font-size:14.5px;line-height:1.4}
+#rpOv .r2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+#rpOv .btn{width:100%;justify-content:center;text-align:center;padding:12px 6px;border:1.5px solid var(--muted);box-shadow:none}#rpOv .btn.primary{border-color:transparent}
+#rpOv .btn.ry{background:#FFC400;border-color:#C99A00;color:#15191D}
+#rpOv .r3{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+#rpOv .rt{border:1px solid var(--line);border-radius:10px;overflow:hidden;position:relative;background:var(--sunk)}
+#rpOv .rt canvas{display:block;width:100%;height:88px;object-fit:cover}
+#rpOv .rt .rz{appearance:none;width:100%;min-height:44px;border:0;border-top:1px solid var(--line);background:var(--surface);color:var(--ink);font:inherit;font-size:14px;font-weight:700;padding:0;cursor:pointer}
+#rpOv .rt .rd{appearance:none;position:absolute;right:0;top:0;width:44px;height:44px;border:0;background:none;padding:0;cursor:pointer}
+#rpOv .rt .rd i{display:block;width:28px;height:28px;line-height:28px;margin:4px 4px 12px 12px;border-radius:50%;background:#15191D;color:#fff;font-style:normal;font-size:14px}
+#rpOv .rk{display:flex;gap:10px;align-items:center;font-weight:600;min-height:44px;cursor:pointer}
+#rpOv .rk input{width:26px;height:26px;flex:none;accent-color:#1E8A50}
+#rpOv .rn{font-size:36px;font-weight:900;letter-spacing:.04em;line-height:1.1}
+#rpOv .rg{color:var(--ok);font-weight:800}#rpOv .ro{color:var(--warn,#8A5A00);font-weight:800}
+#rpOv .rs{display:grid;gap:8px;grid-auto-flow:column;grid-auto-columns:1fr}
+#rpOv .rs img{width:100%;max-height:34vh;object-fit:contain;border-radius:8px;background:var(--sunk);display:block}
+#rpOv .re{font-size:14px;color:var(--bad,#C8322A);min-height:20px}#rpOv .re.ok{color:var(--muted)}
+#rpP{position:fixed;inset:0;z-index:76;background:#15191D;color:#fff;display:flex;flex-direction:column;padding:env(safe-area-inset-top,0px) 0 env(safe-area-inset-bottom,0px)}
+#rpP .pt{display:flex;justify-content:space-between;padding:14px 16px;font-weight:700}
+#rpP .pc{flex:1;min-height:0;display:flex;align-items:center;justify-content:center}
+#rpP canvas{max-width:100%;max-height:100%;touch-action:none;display:block;cursor:crosshair}
+#rpP .pb{display:flex;align-items:center;justify-content:center;gap:10px;padding:10px 16px 4px}
+#rpP .pb button{appearance:none;border:0;background:none;width:52px;height:52px;border-radius:50%;display:grid;place-items:center;padding:0;cursor:pointer}
+#rpP .pb i{display:block;border-radius:50%;background:#fff}#rpP .pb button[aria-pressed=true]{box-shadow:inset 0 0 0 3px #FFC400}
+#rpP .r2{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:8px 16px 16px}
+#rpP .btn{justify-content:center;background:none;border:1.5px solid #fff;box-shadow:none;color:#fff;padding:12px 4px}#rpP .btn.ry{background:#FFC400;border-color:#FFC400;color:#15191D}`;
+  // без похожих знаков; всегда есть и буква, и цифра
+  const ABC = "АЕКМНРТХ", NUM = "2456789";
+  const rnd = n => crypto.getRandomValues(new Uint32Array(1))[0] % n;
+  const newNo = () => NUM[rnd(7)] + ABC[rnd(8)] + (ABC + NUM)[rnd(15)] + (ABC + NUM)[rnd(15)];
+  const REP = () => (DATA && DATA.report) || {};
+  let S = null; // открытое окно
+
+  function close() { if (!S) return; S.urls.forEach(u => URL.revokeObjectURL(u)); S = null; for (const id of ["#rpOv", "#rpP"]) { const e = $(id); if (e) e.remove(); } }
+  function open(section, ctx) {
+    close();
+    if (!$("#rpCss")) { const s = document.createElement("style"); s.id = "rpCss"; s.textContent = CSS; document.head.appendChild(s); }
+    S = { section: section || "", ctx: String(ctx || ""), text: "", ph: [], ok: false, no: "", files: [], urls: [], busy: false };
+    const o = document.createElement("div"); o.id = "rpOv"; o.innerHTML = '<div class="rp" role="dialog" aria-modal="true" aria-label="Сообщить об ошибке"></div>';
+    document.body.appendChild(o); form();
+  }
+  const box = () => $("#rpOv .rp");
+  const say = (t, ok) => { const e = $("#rpOv .re"); if (e) { e.textContent = t; e.classList.toggle("ok", !!ok); } };
+
+  /* окно с текстом и фото */
+  function form(msg) {
+    const s = S, n = s.ph.length;
+    const add = n ? "" : `<b>Фото, до ${MAX} штук</b>`;
+    box().innerHTML = `<h2>Сообщить об ошибке<button class="rx" type="button" aria-label="Закрыть">✕</button></h2>
+<span class="rm">${esc(s.section)}${s.ctx ? " · " + esc(s.ctx) : ""}</span>
+<textarea rows="3" maxlength="2000" placeholder="Что не так?" aria-label="Что не так?"></textarea>${add}
+${n ? '<div class="r3"></div>' : ""}
+<div class="rw"><b>Не снимайте таблички, номера скважин и показания приборов.</b> Если они попали в кадр, замажьте их.</div>
+${n < MAX ? '<div class="r2"><button class="btn" type="button" data-a="cam">Снять</button><button class="btn" type="button" data-a="gal">Из галереи</button></div>' : ""}
+${n ? '<label class="rk"><input type="checkbox">Номеров и табличек на фото нет</label>' : ""}
+<button class="btn primary" type="button" data-a="send">Отправить замечание</button><span class="re" role="status"></span>
+<input type="file" accept="image/*" capture="environment" hidden><input type="file" accept="image/*" multiple hidden>`;
+    const b = box(), t = b.querySelector("textarea"), send = b.querySelector("[data-a=send]"), [fc, fg] = b.querySelectorAll("input[type=file]"), ck = b.querySelector("input[type=checkbox]");
+    t.value = s.text; t.oninput = () => { s.text = t.value; };
+    const upd = () => { send.disabled = n > 0 && !s.ok; };
+    if (ck) { ck.checked = s.ok; ck.onchange = () => { s.ok = ck.checked; upd(); say(""); }; }
+    upd();
+    b.querySelector(".rx").onclick = close;
+    if (n < MAX) { b.querySelector("[data-a=cam]").onclick = () => fc.click(); b.querySelector("[data-a=gal]").onclick = () => fg.click(); }
+    fc.onchange = () => take(fc.files); fg.onchange = () => take(fg.files);
+    const row = b.querySelector(".r3");
+    s.ph.forEach((p, i) => {
+      const d = document.createElement("div"); d.className = "rt"; const c = draw(p, 320);
+      d.append(c); d.insertAdjacentHTML("beforeend", `<button class="rz" type="button">Замазать</button><button class="rd" type="button" aria-label="Убрать фото ${i + 1}"><i>✕</i></button>`);
+      d.querySelector(".rz").onclick = () => paint(i);
+      d.querySelector(".rd").onclick = () => { s.ph.splice(i, 1); s.ok = false; form(); };
+      row.append(d);
+    });
+    send.onclick = submit;
+    say(msg || (n && !s.ok ? "Кнопка включится после галочки" : ""), !msg);
+  }
+  /* перерисовка снимка: в новый файл не попадают ни геометка, ни другие данные камеры */
+  async function take(list) {
+    const s = S; if (!s || s.busy) return; const fs = [...list]; if (!fs.length) return;
+    s.busy = true; say("Готовлю фото…", true); let bad = 0; const room = MAX - s.ph.length;
+    for (const f of fs.slice(0, room)) {
+      const u = URL.createObjectURL(f);
+      try {
+        const im = new Image(); await new Promise((r, j) => { im.onload = r; im.onerror = j; im.src = u; });
+        const k = Math.min(1, SIDE / Math.max(im.naturalWidth, im.naturalHeight)), c = document.createElement("canvas");
+        c.width = Math.max(1, Math.round(im.naturalWidth * k)); c.height = Math.max(1, Math.round(im.naturalHeight * k));
+        const x = c.getContext("2d"); x.fillStyle = "#fff"; x.fillRect(0, 0, c.width, c.height); x.drawImage(im, 0, 0, c.width, c.height);
+        s.ph.push({ c, st: [] });
+      } catch (e) { bad++; }
+      URL.revokeObjectURL(u);
+    }
+    s.busy = false; if (S !== s) return; s.ok = false;
+    form(bad ? "Не удалось открыть фото. Попробуйте другое." : fs.length > room ? `Можно не больше ${MAX} фото. Лишние не добавлены.` : "");
+  }
+  function strokes(x, p) {
+    x.fillStyle = x.strokeStyle = "#000"; x.lineCap = x.lineJoin = "round";
+    for (const g of p.st) {
+      x.beginPath(); x.arc(g.p[0][0], g.p[0][1], g.w / 2, 0, 7); x.fill();
+      x.lineWidth = g.w; x.beginPath(); g.p.forEach((q, i) => i ? x.lineTo(q[0], q[1]) : x.moveTo(q[0], q[1])); x.stroke();
+    }
+  }
+  function draw(p, max, foot) {
+    const k = max ? Math.min(1, max / Math.max(p.c.width, p.c.height)) : 1, w = Math.round(p.c.width * k), h = Math.round(p.c.height * k);
+    // узкий снимок расширяем полями, чтобы номер на полосе был читаем
+    const W = foot ? Math.max(w, 480) : w, fh = foot ? Math.max(48, Math.round(W * .09)) : 0;
+    const c = document.createElement("canvas"); c.width = W; c.height = h + fh; const x = c.getContext("2d");
+    if (foot) { x.fillStyle = "#15191D"; x.fillRect(0, 0, W, h + fh); }
+    x.save(); x.translate((W - w) / 2, 0); x.scale(k, k); x.beginPath(); x.rect(0, 0, p.c.width, p.c.height); x.clip(); x.drawImage(p.c, 0, 0); strokes(x, p); x.restore();
+    if (foot) {
+      const z = Math.round(fh * .5), pad = Math.round(fh * .4), y = h + fh / 2; x.textBaseline = "middle";
+      x.font = `800 ${z}px Inter, Arial, sans-serif`; x.fillStyle = "#FFC400"; x.fillText(foot[0], pad, y); const nw = x.measureText(foot[0]).width;
+      x.font = `600 ${Math.round(z * .8)}px Inter, Arial, sans-serif`; x.fillStyle = "#fff"; x.textAlign = "right"; x.fillText(foot[1], W - pad, y, W - nw - pad * 3);
+    }
+    return c;
+  }
+  /* «Замазать»: сплошной чёрный, без размытия */
+  function paint(i) {
+    const s = S, p = s.ph[i], old = p.st.length, o = document.createElement("div"); o.id = "rpP"; let w = 28, cur = null, dirty = false;
+    o.innerHTML = `<div class="pt"><span>Проведите пальцем</span><span>${i + 1} из ${s.ph.length}</span></div><div class="pc"><canvas></canvas></div>
+<div class="pb"><span>Толщина</span>${[14, 28, 42].map(v => `<button type="button" data-w="${v}" aria-label="Толщина ${v}" aria-pressed="${v === 28}"><i style="width:${v}px;height:${v}px"></i></button>`).join("")}</div>
+<div class="r2"><button class="btn" type="button" data-a="undo">↶ Отменить мазок</button><button class="btn ry" type="button" data-a="ok">Готово</button></div>`;
+    document.body.appendChild(o);
+    const c = o.querySelector("canvas"), x = c.getContext("2d"), un = o.querySelector("[data-a=undo]"); c.width = p.c.width; c.height = p.c.height;
+    const re = () => { x.drawImage(p.c, 0, 0); strokes(x, p); un.disabled = !p.st.length; };
+    const at = e => { const r = c.getBoundingClientRect(), k = c.width / r.width; return [(e.clientX - r.left) * k, (e.clientY - r.top) * k, k]; };
+    c.onpointerdown = e => { if (cur) return; e.preventDefault(); try { c.setPointerCapture(e.pointerId); } catch (z) {} const a = at(e); cur = { w: w * a[2], p: [[a[0], a[1]]], id: e.pointerId }; p.st.push(cur); dirty = true; re(); };
+    c.onpointermove = e => { if (!cur || cur.id !== e.pointerId) return; const a = at(e); cur.p.push([a[0], a[1]]); re(); };
+    c.onpointerup = c.onpointercancel = e => { if (cur && cur.id === e.pointerId) cur = null; };
+    o.querySelectorAll("[data-w]").forEach(b => b.onclick = () => { w = +b.dataset.w; o.querySelectorAll("[data-w]").forEach(z => z.setAttribute("aria-pressed", z === b)); });
+    un.onclick = () => { cur = null; p.st.pop(); dirty = true; re(); };
+    o.querySelector("[data-a=ok]").onclick = () => { o.remove(); if (dirty || old !== p.st.length) s.ok = false; form(); };
+    re();
+  }
+
+  const full = () => `Замечание № ${S.no}\nРаздел: ${S.section}\n${S.ctx ? "Место: " + S.ctx + "\n" : ""}Что не так: ${S.text.trim()}${ME ? "\nОт: " + ME : ""}`;
+  async function submit() {
+    const s = S; if (s.busy) return;
+    if (s.text.trim().length < 3) { say("Напишите, что не так"); box().querySelector("textarea").focus(); return; }
+    if (s.ph.length && !s.ok) return;
+    s.busy = true; box().querySelector("[data-a=send]").disabled = true; say("Отправляю…", true);
+    s.no = s.no || newNo();
+    try {
+      s.files = [];
+      for (let i = 0; i < s.ph.length; i++) {
+        const c = draw(s.ph[i], 0, ["№ " + s.no, s.section]), b = await new Promise(r => c.toBlob(r, "image/jpeg", .86)); if (!b) throw 0;
+        s.files.push(new File([b], `zamechanie-${i + 1}-${Date.now()}.jpg`, { type: "image/jpeg" }));
+      }
+    } catch (e) { s.busy = false; if (S === s) form("Не удалось подготовить фото. Уберите одно и попробуйте снова."); return; }
+    if (S !== s) return;
+    s.urls = s.files.map(f => URL.createObjectURL(f));
+    // номер стоит первым в тексте: отдельной колонки в форме нет
+    const mark = "№ " + s.no, q = window.LOG("замечание", s.section, s.ctx, `${mark}${s.files.length ? " · фото: " + s.files.length : ""}\n${s.text.trim()}`);
+    const wait = () => qLoad().some(e => e.type === "замечание" && String(e.text).startsWith(mark));
+    if (q) for (let i = 0; i < 20 && navigator.onLine && wait(); i++) await new Promise(r => setTimeout(r, 300));
+    if (S !== s) return;
+    s.busy = false; done(!q ? "bad" : wait() ? "off" : "ok");
+    if (q && wait()) { const t = setInterval(() => { if (S !== s) clearInterval(t); else if (!wait()) { clearInterval(t); done("ok"); } }, 1500); }
+  }
+
+  /* окно после отправки */
+  function done(st, forceSave) {
+    const s = S, n = s.files.length, b = box(); let can = false;
+    try { can = !forceSave && n && navigator.canShare && navigator.canShare({ files: s.files }); } catch (e) {}
+    const chat = REP().tg, save = `Сохранить фото · ${n} шт.`, cp = '<button class="btn" type="button" data-a="copy">', cl = '<button class="btn" type="button" data-a="x">Закрыть</button>';
+    const head = st === "ok" ? '<span class="rg">✓ Текст отправлен в таблицу</span>' : st === "off" ? '<span class="ro">Сохранено на телефоне</span>' : '<span class="ro">Не удалось отправить текст</span>';
+    let h = head + `<div class="rn">№ ${s.no}</div>`;
+    if (st === "off") h += "<span>Текст сам уйдёт в таблицу, когда появится связь.</span>";
+    if (st === "bad") h += "<span>Скопируйте текст и отправьте его в Telegram.</span>";
+    if (n) h += `<div class="rs">${s.urls.map(u => `<img src="${u}" alt="Фото замечания">`).join("")}</div>`;
+    if (n && st === "off") h += `<div class="rw"><b>Фото на потом не сохраняются.</b> Сохраните их сейчас и отправьте в Telegram, когда будет связь.</div><button class="btn ry" type="button" data-a="save">${save}</button><div class="r2">${cp}Скопировать текст</button>${cl}</div>`;
+    else if (n && can) h += `<span>Фото ещё не отправлены. Отправьте их в Telegram:</span><button class="btn ry" type="button" data-a="share">Отправить в Telegram · ${n} фото</button><div class="r2">${cp}Скопировать текст</button>${cl}</div>`;
+    else if (n) h += `<span>Этот телефон не передаёт фото напрямую. Сделайте по шагам:</span><button class="btn" type="button" data-a="save">1. ${save}</button>${cp}2. Скопировать текст</button>${chat ? '<button class="btn ry" type="button" data-a="chat">3. Открыть чат в Telegram</button>' : ""}<span class="rm">В чате прикрепите сохранённые фото и вставьте текст.</span>${cl}`;
+    else h += (st === "bad" && chat ? '<button class="btn ry" type="button" data-a="chat">Открыть чат в Telegram</button>' : "") + `<div class="r2">${cp}Скопировать текст</button>${cl}</div>`;
+    b.innerHTML = h + '<span class="re" role="status"></span>'; b.scrollTop = 0;
+    const on = (a, f) => { const e = b.querySelector(`[data-a=${a}]`); if (e) e.onclick = f; };
+    on("x", close);
+    on("copy", async () => {
+      const t = full(); let ok = false;
+      try { await navigator.clipboard.writeText(t); ok = true; } catch (e) {
+        const a = document.createElement("textarea"); a.value = t; a.style.cssText = "position:fixed;opacity:0"; b.append(a); a.select(); try { ok = document.execCommand("copy"); } catch (z) {} a.remove();
+      }
+      say(ok ? "Текст скопирован" : "Не получилось скопировать", ok);
+    });
+    on("save", async () => {
+      for (let i = 0; i < s.files.length; i++) { const a = document.createElement("a"); a.href = s.urls[i]; a.download = s.files[i].name; document.body.append(a); a.click(); a.remove(); await new Promise(r => setTimeout(r, 400)); }
+      if (S === s) say("Фото сохраняются в загрузки телефона", true);
+    });
+    on("chat", () => window.open("https://t.me/" + chat.replace(/^@/, "") + "?text=" + encodeURIComponent(full()), "_blank", "noopener"));
+    on("share", async () => {
+      try { await navigator.share({ files: s.files, text: full() }); if (S === s) say("Проверьте в Telegram, что фото и текст ушли", true); }
+      catch (e) { if (S !== s) return; if (e && e.name === "AbortError") say("Отправка отменена. Можно попробовать ещё раз."); else done(st, true); }
+    });
+  }
+  open.close = close;
+  return open;
+})();
+
 
 if ("serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost")) {
   try { navigator.serviceWorker.register("sw.js"); } catch (e) {}
@@ -443,7 +650,40 @@ async function unlock(login, pass) {
   let inner;
   try { inner = JSON.parse(dec.decode(await crypto.subtle.decrypt({ name: "AES-GCM", iv: b64(u.i) }, kek, b64(u.w)))); } catch (e) { throw new Error("bad"); }
   const key = await crypto.subtle.importKey("raw", b64(inner.k), { name: "AES-GCM" }, false, ["decrypt"]);
-  return { key, name: inner.n, role: inner.r || "", kv: keys.kv };
+  return { key, name: inner.n, role: inner.r || "", kv: keys.kv, uid: await userId(login) };
+}
+
+/* ---------- проверка доступа: снятый доступ или новый ключ закрывают базу и стирают копию с телефона ---------- */
+const OFF_DAYS = 30; // столько дней запомненный вход работает без связи
+let SESS = null;
+async function wipe(msg) {
+  window.REPORT.close(); SESS = null; DATA = null; ME = ""; ROLE = ""; KEYINFO = null; hubMode = "home"; query = "";
+  await kvDel("sess");
+  try { for (const k of await caches.keys()) if (k.startsWith("baza-")) { const c = await caches.open(k); for (const f of ["data.enc", "keys.json"]) await c.delete(f, { ignoreSearch: true }); } } catch (e) {}
+  const u = $("#updBar"); if (u) u.remove(); const n = $("#newsOv"); if (n) n.remove();
+  $("#vHub").innerHTML = ""; $("#frameWrap").hidden = true; const f = $("#frame"); if (f) f.srcdoc = "";
+  showLogin(msg);
+}
+// true — можно работать; ответ не получен (нет сети, сбой сайта) — не ошибка доступа
+async function checkAccess() {
+  const s = SESS; if (!s) return true;
+  let k = null;
+  try { const r = await fetch("keys.json?t=" + Date.now(), { cache: "no-store" }); if (r.ok) k = await r.json(); } catch (e) {}
+  if (SESS !== s) return true;
+  if (k && k.users && k.kv) {
+    if (!k.users[s.uid]) { await wipe("Доступ закрыт. Обратись к тому, кто его выдал."); return false; }
+    if (k.kv !== s.kv) { await wipe("Доступ обновлён. Войди ещё раз."); return false; }
+    s.seen = Date.now(); if (s.keep) await kvSet("sess", s);
+    return true;
+  }
+  if (Date.now() - (s.seen || 0) > OFF_DAYS * 864e5) { $("#vHub").hidden = true; $("#frameWrap").hidden = true; $("#vLoad").hidden = false; LOADER.fail(); $("#ldE b").textContent = "Нужна связь"; $("#ldE p").textContent = "База не проверяла доступ больше " + OFF_DAYS + " дней. Подключись к интернету один раз."; $("#ldR").onclick = () => location.reload(); return false; }
+  return true;
+}
+/* метка телефона в журнале: видно, если одним логином пользуются с разных устройств */
+function devTag() {
+  let d = ""; try { d = localStorage.getItem("baza-dev"); if (!d) { d = hex(crypto.getRandomValues(new Uint8Array(2))); localStorage.setItem("baza-dev", d); } } catch (e) {}
+  const u = navigator.userAgent, os = /Android/.test(u) ? "Android" : /iPhone|iPad/.test(u) ? "iPhone" : /Windows/.test(u) ? "Windows" : /Mac/.test(u) ? "Mac" : "другое";
+  return " · устройство " + d + ", " + os;
 }
 
 /* ---------- boot ---------- */
@@ -460,8 +700,11 @@ async function boot() {
       if (e.name === "OperationError") { await kvDel("sess"); return showLogin("Доступ изменился. Войди ещё раз."); }   // ключ не подошёл
       LOADER.fail(); $("#ldR").onclick = boot; return;                                                                // нет сети: вход не стираем
     }
+    if (!saved.uid) { await wipe("Войди ещё раз."); return; }
+    SESS = saved;
+    if (Date.now() - (saved.seen || 0) > OFF_DAYS * 864e5 && !(await checkAccess())) return;
     DATA = d; ME = saved.name; ROLE = saved.role || ""; await LOADER.finish();
-    logEvent("вход", "", "", "открыл базу (запомненный вход)"); return showHub();
+    logEvent("вход", "", "", "открыл базу (запомненный вход)" + devTag()); showHub(); checkAccess(); return;
   }
   showLogin();
 }
@@ -479,8 +722,9 @@ $("#fLogin").addEventListener("submit", async e => {
     const s = await unlock(l, p);
     LOADER.start(); $("#vLogin").hidden = true; $("#vLoad").hidden = false;
     DATA = await loadData(s.key, onLoad); ME = s.name; ROLE = s.role;
-    if ($("#iRem").checked) await kvSet("sess", { key: s.key, name: s.name, role: s.role, kv: s.kv }); else await kvDel("sess");
-    logEvent("вход", "", "", "вход по паролю");
+    SESS = { key: s.key, name: s.name, role: s.role, kv: s.kv, uid: s.uid, seen: Date.now(), keep: $("#iRem").checked };
+    if (SESS.keep) await kvSet("sess", SESS); else await kvDel("sess");
+    logEvent("вход", "", "", "вход по паролю" + devTag());
     $("#iPass").value = "";
     await LOADER.finish();
     showHub();
@@ -526,7 +770,7 @@ function renderAdmin() {
     <section class="panel" style="display:flex;flex-direction:column;gap:8px">
       <b>Что приходит в столбец «Тип»</b>
       <span class="small"><b>вход</b> — кто и когда открыл базу.</span>
-      <span class="small"><b>замечание</b> — текст из «Сообщить об ошибке», в «Где» — место (глава, вопрос, тренажёр и шаг).</span>
+      <span class="small"><b>замечание</b> — текст из «Сообщить об ошибке», первым стоит номер (он же на фото в Telegram), в «Где» — место (глава, вопрос, тренажёр и шаг).</span>
       <span class="small"><b>тренажёр</b> — какой сценарий или режим пройден и результат («пройден сам», «с показом», «6 из 8»).</span>
       <span class="small"><b>тест</b> — билет или тренировка и сколько верно.</span>
       <span class="small muted">В таблице включи фильтр (Данные → Создать фильтр) и выбирай нужный тип или логин.</span>
@@ -582,8 +826,8 @@ async function checkUpd() {
       document.body.appendChild(b); b.querySelector("#updGo").onclick = () => { try { sessionStorage.setItem("baza-net", "1"); } catch (e) {} location.reload(); }; b.querySelector("#updX").onclick = () => b.remove(); }
   } catch (e) {}
 }
-document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") checkUpd(); });
-setInterval(checkUpd, 10 * 60 * 1000);
+document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") { checkUpd(); if (DATA) checkAccess(); } });
+setInterval(() => { checkUpd(); if (DATA) checkAccess(); }, 10 * 60 * 1000);
 function showHub() {
   ["#vLoad", "#vLogin", "#frameWrap"].forEach(s => $(s).hidden = true); $("#vHub").hidden = false;
   applyGuard(document, ME);
@@ -612,7 +856,7 @@ function renderHub() {
   THEME_BIND(h);
   if ($("#bAdm")) $("#bAdm").onclick = () => { hubMode = "admin"; renderHub(); };
   $("#bNews").onclick = () => showNews(false);
-  $("#bOut").onclick = async () => { await kvDel("sess"); DATA = null; ME = ""; ROLE = ""; hubMode = "home"; query = ""; showLogin(); };
+  $("#bOut").onclick = async () => { await kvDel("sess"); SESS = null; DATA = null; ME = ""; ROLE = ""; hubMode = "home"; query = ""; showLogin(); };
   $("#iQ").oninput = e => { query = e.target.value; renderHubBody(); };
   renderHubBody();
 }
@@ -706,34 +950,9 @@ var HD=function(){var app=document.getElementById("app");if(!app||app.querySelec
  k.forEach(function(x){w.appendChild(x);});
  try{var c=document.body.dataset.bzch||"",t1=(w.querySelector("h1")||{}).textContent||"";parent.LAST(document.title,c,t1);}catch(x){}};
 window.baseLog=function(type,where,text){try{parent.LOG(type,document.title,where,text);}catch(x){}};if(document.body)G();else document.addEventListener("DOMContentLoaded",G);
-var REP=/*REP*/{};
 document.addEventListener("click",function(e){var a=e.target.closest&&e.target.closest('a[href="index.html"]');if(a){e.preventDefault();parent.postMessage({baza:"home"},"*");}},true);
 window.addEventListener("message",function(e){var d=e.data||{};if(d.baza==="open"&&d.ch&&typeof viewChapter==="function"){try{viewChapter(d.ch);}catch(x){}}});
-window.reportError=function(ctx){
- var old=document.getElementById("repBox");if(old)old.remove();
- var w=document.createElement("div");w.id="repBox";
- w.style.cssText="position:fixed;inset:0;z-index:50;background:rgba(5,10,14,.6);display:flex;align-items:flex-end;justify-content:center;padding:16px";
- w.innerHTML='<div style="background:var(--surface);color:var(--ink);border:1px solid var(--line);border-radius:12px;padding:16px;width:100%;max-width:560px;display:flex;flex-direction:column;gap:10px;margin-bottom:env(safe-area-inset-bottom,0px)">'+
-  '<b style="font-size:18px">Сообщить об ошибке</b>'+
-  '<span style="font-size:14px;color:var(--muted)">'+(REP.tg?'Опиши, что не так, и нажми «Отправить в Telegram» — откроется чат с тем, кто ведёт базу, текст уже будет вставлен. Останется нажать «Отправить» в Telegram.':REP.form||REP.email?'Опиши, что не так, и нажми «Отправить» — сообщение уйдёт тому, кто ведёт базу.':'Допиши, что не так, нажми «Скопировать» и отправь текст тому, кто выдал тебе доступ к базе.')+'</span>'+
-  '<textarea id="repTxt" rows="7" style="width:100%;font:inherit;font-size:15px;padding:10px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink)"></textarea>'+
-  '<span id="repMsg" style="font-size:14px;color:var(--ok);min-height:20px"></span>'+
-  '<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">'+(REP.form&&!REP.tg?'<button id="repS" class="btn primary" style="grid-column:1/-1">Отправить</button>':'')+(REP.tg?'<button id="repT" class="btn primary" style="grid-column:1/-1">Отправить в Telegram</button>':'')+(REP.email?'<button id="repE" class="btn'+(REP.tg?'':' primary')+'" style="grid-column:1/-1">Отправить на почту</button>':'')+'<button id="repX" class="btn">Закрыть</button><button id="repC" class="btn'+(REP.form||REP.tg||REP.email?'':' primary')+'">Скопировать</button></div></div>';
- document.body.appendChild(w);
- var t=document.getElementById("repTxt");t.value="Ошибка в приложении «На режиме»\\nРаздел: "+document.title+"\\n"+ctx+"\\nЧто не так: ";
- t.focus();t.setSelectionRange(t.value.length,t.value.length);
- document.getElementById("repX").onclick=function(){w.remove();};
- w.addEventListener("click",function(e){if(e.target===w)w.remove();});
- document.getElementById("repC").onclick=function(){var m=document.getElementById("repMsg");
-  var done=function(){m.textContent="Скопировано. Вставь в сообщение и отправь.";};
-  var fall=function(){t.focus();t.select();try{document.execCommand("copy");done();}catch(x){m.textContent="Текст выделен — скопируй его вручную.";}};
-  try{navigator.clipboard.writeText(t.value).then(done,fall);}catch(x){fall();}};
- var who=function(){try{return parent.ME_NAME()||"";}catch(x){return "";}};
- var body=function(){return t.value+(who()?"\\nОт: "+who():"");};
- var bs=document.getElementById("repS");if(bs)bs.onclick=function(){var m=document.getElementById("repMsg");var ok=false;try{ok=parent.LOG("замечание",document.title,ctx,t.value);}catch(x){}if(ok){m.textContent=navigator.onLine?"Отправлено. Спасибо!":"Сохранено — отправится, когда появится связь.";bs.disabled=true;setTimeout(function(){w.remove();},1600);}else m.textContent="Не получилось — нажми «Скопировать» и отправь вручную.";};
- var bt=document.getElementById("repT");if(bt)bt.onclick=function(){var tx=body();try{navigator.clipboard.writeText(tx).catch(function(){});}catch(x){}window.open("https://t.me/"+REP.tg.replace(/^@/,"")+"?text="+encodeURIComponent(tx),"_blank");document.getElementById("repMsg").textContent="Откроется чат — текст уже вставлен или скопирован, нажми «Отправить».";};
- var be=document.getElementById("repE");if(be)be.onclick=function(){location.href="mailto:"+REP.email+"?subject="+encodeURIComponent("Ошибка в приложении «На режиме»")+"&body="+encodeURIComponent(body());};
-};
+window.reportError=function(ctx){parent.REPORT(document.title,ctx);};
 })();<\/script>`;
 function openSection(id, ch, sf) {
   if (id === "sprav") { hubMode = "sprav"; letter = ""; return renderHub(); }
@@ -743,13 +962,13 @@ function openSection(id, ch, sf) {
   /* каждый раз новый iframe: смена srcdoc у старого добавляет записи в историю, и «← Разделы» / «Назад» уходили в iframe */
   const old = $("#frame"); const f = document.createElement("iframe"); f.id = "frame"; f.title = "Раздел"; f.setAttribute("allow", "clipboard-write");
   f.onload = () => { if (sf) f.contentWindow.postMessage({ baza: "open", safe: sf }, "*"); else if (ch) f.contentWindow.postMessage({ baza: "open", ch }, "*"); };
-  f.srcdoc = s.html.replaceAll("/*THREE_LIB*/", () => DATA.three || "").replace(/<body([^>]*)>/i, "<body$1>" + BRIDGE.replace("/*REP*/{}", JSON.stringify(DATA.report || {})));
+  f.srcdoc = s.html.replaceAll("/*THREE_LIB*/", () => DATA.three || "").replace(/<body([^>]*)>/i, "<body$1>" + BRIDGE);
   old.replaceWith(f);
   $("#frameWrap").hidden = false; $("#vHub").hidden = true;
   try { history.pushState({ sec: id }, ""); } catch (e) {}
 }
 function closeFrame() { CUR = null; $("#frameWrap").hidden = true; const o = $("#frame"), n = document.createElement("iframe"); n.id = "frame"; n.title = "Раздел"; n.setAttribute("allow", "clipboard-write"); o.replaceWith(n); $("#vHub").hidden = false; renderHub(); }
-window.addEventListener("popstate", () => { if (!$("#frameWrap").hidden) closeFrame(); });
+window.addEventListener("popstate", () => { window.REPORT.close(); if (!$("#frameWrap").hidden) closeFrame(); });
 window.addEventListener("message", e => {
   if (e.source !== $("#frame").contentWindow) return;
   if ((e.data || {}).baza === "home") { const had = history.state && history.state.sec; closeFrame(); if (had) { try { history.back(); } catch (x) {} } }
