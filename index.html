@@ -76,7 +76,12 @@ mark { background: var(--warn-soft); color: inherit; border-radius: 2px; }
 .letters button { appearance: none; border: 1px solid var(--line); background: var(--surface); border-radius: 6px; min-width: 34px; min-height: 34px; cursor: pointer; font-family: var(--f-mono); font-weight: 700; }
 /* frame */
 #frameWrap { position: fixed; left: 0; right: 0; top: 0; height: 100%; height: 100dvh; background: var(--bg); z-index: 10; }
-#frame { width: 100%; height: 100%; border: 0; display: block; }
+#frameWrap:not([hidden]) { display: flex; flex-direction: column; }
+#frame { width: 100%; flex: 1; min-height: 0; border: 0; display: block; }
+#chkBar { flex: none; background: #FFC400; color: #15191D; padding: calc(8px + env(safe-area-inset-top, 0px)) 10px 8px 14px; display: flex; align-items: center; gap: 10px; font-size: 14px; line-height: 1.3; }
+#chkBar span { flex: 1; min-width: 0; max-height: 34vh; overflow: auto; } #chkBar.min span { max-height: 1.4em; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; } #chkBar.min br, #chkBar.min b ~ * { display: none; }
+#chkBar div { display: flex; flex-direction: column; gap: 6px; } #chkBar.min div { flex-direction: row-reverse; } #chkBar .z { background: none; color: #15191D; border: 1.5px solid #15191D; min-height: 44px; }
+#chkBar button { flex: none; border: 0; border-radius: 10px; background: #15191D; color: #fff; font: inherit; font-size: 15px; font-weight: 700; min-height: 46px; padding: 0 14px; cursor: pointer; }
 .center { min-height: 100%; display: flex; flex-direction: column; justify-content: center; }
 /* защита от копирования */
 body { -webkit-user-select: text; user-select: text; }
@@ -453,6 +458,7 @@ window.REPORT = (() => {
 #rpOv .rm{font-size:14px;color:var(--muted);overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
 #rpOv textarea{width:100%;font:inherit;font-size:16px;padding:10px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink);resize:vertical;-webkit-user-select:text;user-select:text}
 #rpOv .rw{background:#FFF6D6;color:#15191D;border-left:5px solid #FFC400;border-radius:8px;padding:9px 11px;font-size:14.5px;line-height:1.4}
+#rpOv .rq{display:grid;gap:6px}#rpOv .rq button{border:1.5px solid var(--muted);border-radius:10px;background:var(--surface);color:var(--ink);font:inherit;font-size:14.5px;font-weight:700;line-height:1.2;min-height:48px;padding:4px 2px;cursor:pointer}#rpOv .rq [aria-pressed=true]{background:#1F5FA8;border-color:#1F5FA8;color:#fff}
 #rpOv .r2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 #rpOv .btn{width:100%;justify-content:center;text-align:center;padding:12px 6px;border:1.5px solid var(--muted);box-shadow:none}#rpOv .btn.primary{border-color:transparent}
 #rpOv .btn.ry{background:#FFC400;border-color:#C99A00;color:#15191D}
@@ -487,10 +493,10 @@ window.REPORT = (() => {
   const viaS = () => !!(SESS && SESS.t); // скрипт доступа включён: замечание с фото уходит в таблицу
 
   function close() { if (!S) return; S.urls.forEach(u => URL.revokeObjectURL(u)); S = null; for (const id of ["#rpOv", "#rpP"]) { const e = $(id); if (e) e.remove(); } }
-  function open(section, ctx) {
+  function open(section, ctx, opt) {   // opt — форма раздела «Проверка»: свои поля, выбор и адресат
     close();
     if (!$("#rpCss")) { const s = document.createElement("style"); s.id = "rpCss"; s.textContent = CSS; document.head.appendChild(s); }
-    S = { section: section || "", ctx: String(ctx || ""), text: "", ph: [], ok: false, no: "", files: [], urls: [], busy: false };
+    S = { section: section || "", ctx: String(ctx || ""), text: "", ph: [], ok: false, no: "", files: [], urls: [], busy: false, opt: opt || null, val: {} }; if (opt) opt.ch.forEach(c => { if (c.v) S.val[c.k] = c.v; });
     const o = document.createElement("div"); o.id = "rpOv"; o.innerHTML = '<div class="rp" role="dialog" aria-modal="true" aria-label="Сообщить об ошибке"></div>';
     document.body.appendChild(o); form();
   }
@@ -501,17 +507,21 @@ window.REPORT = (() => {
   function form(msg) {
     const s = S, n = s.ph.length;
     const add = n ? "" : `<b>Фото, до ${MAX} штук</b>`;
-    box().innerHTML = `<h2>Сообщить об ошибке<button class="rx" type="button" aria-label="Закрыть">✕</button></h2>
+    const O = s.opt;
+    box().innerHTML = `<h2>${O ? esc(O.t) : "Сообщить об ошибке"}<button class="rx" type="button" aria-label="Закрыть">✕</button></h2>
 <span class="rm">${esc(s.section)}${s.ctx ? " · " + esc(s.ctx) : ""}</span>
-<textarea rows="3" maxlength="2000" placeholder="Что не так?" aria-label="Что не так?"></textarea>${add}
+${O ? O.f.map(([l, p], i) => `<b>${esc(l)}</b><textarea class="rf" rows="2" maxlength="900" placeholder="${esc(p)}" aria-label="${esc(l)}">${esc(s.val["f" + i] || "")}</textarea>`).join("") + O.ch.map(c => `<b>${esc(c.l)}</b><div class="rq" style="grid-template-columns:repeat(${c.o.length},1fr)" role="group" aria-label="${esc(c.l)}">${c.o.map(([v, t]) => `<button type="button" data-q="${c.k}" data-v="${v}" aria-pressed="${s.val[c.k] === v}">${esc(t)}</button>`).join("")}</div>`).join("") : '<textarea rows="3" maxlength="2000" placeholder="Что не так?" aria-label="Что не так?"></textarea>'}${add}
 ${n ? '<div class="r3"></div>' : ""}
 <div class="rw"><b>Не снимайте таблички, номера скважин и показания приборов.</b> Если они попали в кадр, замажьте их.</div>
 ${n < MAX ? '<div class="r2"><button class="btn" type="button" data-a="cam">Снять</button><button class="btn" type="button" data-a="gal">Из галереи</button></div>' : ""}
 ${n ? '<label class="rk"><input type="checkbox">Номеров и табличек на фото нет</label>' : ""}
-<button class="btn primary" type="button" data-a="send">${n && viaS() ? "Отправить с фото" : "Отправить замечание"}</button>${n && viaS() ? '<button class="btn" type="button" data-a="tg">Отправить через Telegram</button>' : ""}<span class="re" role="status"></span>
+<button class="btn primary" type="button" data-a="send">${n && viaS() ? "Отправить с фото" : O ? "Отправить" : "Отправить замечание"}</button>${n && viaS() && !O ? '<button class="btn" type="button" data-a="tg">Отправить через Telegram</button>' : ""}<span class="re" role="status"></span>
 <input type="file" accept="image/*" capture="environment" hidden><input type="file" accept="image/*" multiple hidden>`;
     const b = box(), t = b.querySelector("textarea"), send = b.querySelector("[data-a=send]"), [fc, fg] = b.querySelectorAll("input[type=file]"), ck = b.querySelector("input[type=checkbox]");
-    t.value = s.text; t.oninput = () => { s.text = t.value; };
+    if (O) {
+      b.querySelectorAll(".rf").forEach((e, i) => { e.oninput = () => { s.val["f" + i] = e.value; }; });
+      b.querySelectorAll("[data-q]").forEach(e => e.onclick = () => { s.val[e.dataset.q] = e.dataset.v; b.querySelectorAll(`[data-q=${e.dataset.q}]`).forEach(z => z.setAttribute("aria-pressed", z === e)); say(""); });
+    } else { t.value = s.text; t.oninput = () => { s.text = t.value; }; }
     const tg = b.querySelector("[data-a=tg]"), upd = () => { send.disabled = n > 0 && !s.ok; if (tg) tg.disabled = send.disabled; };
     if (tg) tg.onclick = () => submit(true);
     if (ck) { ck.checked = s.ok; ck.onchange = () => { s.ok = ck.checked; upd(); say(""); }; }
@@ -592,6 +602,12 @@ ${n ? '<label class="rk"><input type="checkbox">Номеров и табличе
   const jpg = (c, q) => new Promise((r, j) => c.toBlob(b => b ? r(b) : j(new Error("blob")), "image/jpeg", q));
   async function submit(viaTg) {
     const s = S; if (s.busy) return;
+    if (s.opt) {
+      const v = s.opt.f.map((_, i) => (s.val["f" + i] || "").trim()), i = v.findIndex(x => x.length < 3), c = s.opt.ch.find(c => !s.val[c.k]);
+      if (i >= 0) { say("Заполни: " + s.opt.f[i][0].toLowerCase()); box().querySelectorAll(".rf")[i].focus(); return; }
+      if (c) { say("Выбери: " + c.l.toLowerCase()); return; }
+      s.text = v.length > 1 ? v.map((x, i) => s.opt.f[i][0] + ": " + x).join("\n") : v[0];
+    }
     if (s.text.trim().length < 3) { say("Напишите, что не так"); box().querySelector("textarea").focus(); return; }
     if (s.ph.length && !s.ok) return;
     s.busy = true; box().querySelectorAll("[data-a]").forEach(b => { b.disabled = true; }); say("Отправляю…", true);
@@ -608,8 +624,9 @@ ${n ? '<label class="rk"><input type="checkbox">Номеров и табличе
     if (S !== s) return;
     s.urls = s.files.map(f => URL.createObjectURL(f));
     if (viaS()) {
-      s.item = { no: s.no, uid: SESS.uid, sec: s.section, pl: s.ctx, x: s.text.trim(), at: Date.now(), tg: viaTg && s.files.length ? 1 : 0, ph: small.map((m, i) => ({ f: s.files[i], ...m })) };
+      s.item = { no: s.no, uid: SESS.uid, sec: s.section, pl: s.ctx, x: s.text.trim(), at: Date.now(), tg: viaTg && s.files.length ? 1 : 0, ph: small.map((m, i) => ({ f: s.files[i], ...m })) }; if (s.opt) { const { sev, to, src } = s.val; s.item.pr = { ...s.opt.pr, sev, to, src }; }
       const ok = await queueRep(s.item).catch(() => false); if (S !== s) return; s.busy = false;
+      if (s.opt) { const kept = ok || ((await kvGet("repq").catch(() => null)) || []).some(z => z.no === s.no); close(); return s.opt.done(ok, s.val.to, kept); }
       if (viaTg || !s.files.length) return done(ok ? "ok" : navigator.onLine ? "net" : "off");
       return sent(ok);
     }
@@ -795,9 +812,10 @@ async function askScript(s) {
   const r = await call("check"); if (SESS !== s) return true;
   if (!r) return null;
   if (r.s === "ok") {
-    s.seen = Date.now(); if (s.keep) await kvSet("sess", s); s.st = r; s.inb = r.inb || 0;
+    s.seen = Date.now(); if (s.keep) await kvSet("sess", s); s.st = r; s.inb = r.inb || 0; s.chk = r.chk || 0; vahIn(r.vah);
     try { if (navigator.setAppBadge) s.inb ? navigator.setAppBadge(s.inb) : navigator.clearAppBadge(); } catch (e) {}
-    admCard(); flushRep(); pushHeal(s); return true;
+    const cb = $("[data-open=proverka]"); if (cb && hubMode === "home" && query.trim().length < 2) renderHubBody();
+    admCard(); chkCard(); flushRep(); pushHeal(s); return true;
   }
   if (r.s === "block") {
     const L = { uid: s.uid, d: s.d, t: s.t, sc: s.sc, r, known: true };
@@ -815,7 +833,7 @@ function flushRep() { return repBusy || (repBusy = (async () => {
     for (const x of (await kvGet("repq")) || []) {
       if (!SESS || !SESS.t || x.uid !== SESS.uid) continue;
       const ph = []; for (const p of x.ph) ph.push({ f: await toB64(p.f), s: await toB64(p.s), w: p.w, h: p.h });
-      const r = await call("rep", { no: x.no, sec: x.sec, pl: x.pl, x: x.x, at: x.at, tg: x.tg, ph }, 90000);
+      const r = await call("rep", { no: x.no, sec: x.sec, pl: x.pl, x: x.x, at: x.at, tg: x.tg, ph, ...(x.pr ? { pr: x.pr } : {}) }, 90000);
       if (!r || !["ok", "bad"].includes(r.s)) break;
       await kvSet("repq", ((await kvGet("repq")) || []).filter(z => z.no !== x.no)); if (r.s === "bad") lastBad = x.no;
     }
@@ -824,6 +842,33 @@ function flushRep() { return repBusy || (repBusy = (async () => {
 let lastBad = "";
 async function queueRep(x) { await kvSet("repq", ((await kvGet("repq")) || []).filter(z => z.no !== x.no).concat([x])); await flushRep(); return !((await kvGet("repq")) || []).some(z => z.no === x.no) && lastBad !== x.no; }
 window.addEventListener("online", () => flushRep());
+
+/* ---------- вахта и межвахта: от выбора зависят уведомления, раз в неделю спрашиваем ---------- */
+const ROLN = { test: ["тестировщик", "Ты смотришь, всё ли в приложении работает и понятно. Что делать, написано внутри, это пара минут на пункт."], exp: ["эксперт", "Ты смотришь, правильно ли приложение учит: так ли это на настоящей станции."] };
+const VAH = {
+  get: () => { try { return JSON.parse(lsGet("baza-vah-" + ME)); } catch (e) { return null; } },
+  old: () => { const v = VAH.get(); return !v || Date.now() - v.t > 7 * 864e5; },
+  set: async on => { lsSet("baza-vah-" + ME, JSON.stringify({ on, t: Date.now(), q: 1 })); return VAH.send(); },
+  send: async () => { const v = VAH.get(); if (!v || !v.q) return true; const r = await call("chk", { op: "vah", on: v.on }), w = VAH.get(); if (!r || r.s !== "ok") return false; if (w && w.t === v.t) lsSet("baza-vah-" + ME, JSON.stringify(r.vah)); return true; }
+};
+function vahIn(v) { if (!ROLN[ROLE]) return; const m = VAH.get(); if (m && m.q) { VAH.send(); return; } if (v) lsSet("baza-vah-" + ME, JSON.stringify({ on: v.on, t: v.t })); }
+function chkCard(said) {
+  const c = $("#chkCard"); if (!c) return; const R = ROLN[ROLE], has = DATA && DATA.sections.some(s => s.id === "proverka"); if (!R || !has) { c.hidden = true; return; }
+  const known = lsGet("baza-chkh-" + ME), left = +lsGet("baza-chkl-" + ME); c.hidden = false;
+  if (!known) { c.innerHTML = `<span class="eyebrow">Для тебя, ${esc(ME)}</span><b class="big">Ты ${R[0]}</b><span>${R[1]}</span><button class="btn y">Посмотреть, что делать</button>`; c.querySelector("button").onclick = () => openSection("proverka"); return; }
+  if (said != null) { c.innerHTML = `<b>${said ? "Отмечено: на вахте" : "Отмечено: на межвахте"}</b><span class="muted">${said ? "Уведомления будут приходить." : "Уведомлений не будет. Раз в неделю спросим, где ты."} Поменять можно в «Проверке», вкладка «Моя роль».</span>`; return; }
+  if (!VAH.old()) { c.hidden = true; return; }
+  const v = VAH.get(); c.innerHTML = `<b>${v ? (v.on ? "Ты ещё на вахте?" : "Ты ещё на межвахте?") : "Где ты сейчас?"}</b><span class="muted">${v && v.on && left > 0 ? `Напоминаем: ты ${R[0]}, в списке осталось ${left}. Не к спеху.` : "На межвахте уведомления не приходят."}</span><div class="a2"><button class="btn" data-v="1">На вахте</button><button class="btn" data-v="0">На межвахте</button></div>`;
+  c.querySelectorAll("[data-v]").forEach(b => b.onclick = () => { VAH.set(+b.dataset.v); chkCard(+b.dataset.v); });
+}
+
+/* ---------- раздел «Проверка»: что ему доступно из оболочки ---------- */
+window.CHK = {
+  me: () => ME, admin: () => ROLE === "admin", call: o => call("chk", o, 40000).then(r => r && r.s === "bad" && o.op === "list" ? { s: "old" } : r),
+  form: (sec, ctx, opt) => window.REPORT(sec, ctx, opt), wait: async () => ((await kvGet("repq")) || []).filter(x => x.pr && SESS && x.uid === SESS.uid).map(x => x.no),
+  count: n => { if (SESS) SESS.chk = n; }, vah: () => VAH.get(), setVah: on => VAH.set(on), hot: () => VAH.old(),
+  go: (id, ch, t, d, it) => { openSection(id, ch); const b = document.createElement("div"); b.id = "chkBar"; b.innerHTML = `<span><b>${esc(t)}</b>${d ? "<br>" + esc(d) : ""}</span><div><button type="button" class="ok">Ответить</button><button type="button" class="z" aria-expanded="true">Свернуть</button></div>`; b.querySelector(".ok").onclick = () => openSection("proverka", it); const z = b.querySelector(".z"); z.onclick = () => { const m = b.classList.toggle("min"); z.textContent = m ? "Задание" : "Свернуть"; z.setAttribute("aria-expanded", !m); }; $("#frameWrap").prepend(b); }
+};
 
 /* ---------- индикатор и панель администратора ---------- */
 function admCard() {
@@ -914,7 +959,7 @@ async function pushHeal(s) {
 let pushGot = null;
 const pushWait = ms => new Promise(res => { const t = setTimeout(() => { pushGot = null; res(false); }, ms); pushGot = () => { clearTimeout(t); pushGot = null; res(true); }; });
 /* нажали на уведомление */
-function goTo(g) { if (!SESS || !SESS.t) return; if (["inbox", "people"].includes(g) && ROLE === "admin") openAdm(g); else if (g === "support") { hubMode = "set"; setPage = "help"; $("#frameWrap").hidden ? renderHub() : closeFrame(); } else if (g === "news") showNews(false); }
+function goTo(g) { if (!SESS || !SESS.t) return; if (["inbox", "people"].includes(g) && ROLE === "admin") openAdm(g); else if (g === "support") { hubMode = "set"; setPage = "help"; $("#frameWrap").hidden ? renderHub() : closeFrame(); } else if (g === "news") showNews(false); else if (g === "chk") { let n = 0; const t = setInterval(() => { if (!SESS || ++n > 40) return clearInterval(t); if (DATA && DATA.sections.some(s => s.id === "proverka")) { clearInterval(t); openSection("proverka"); } }, 250); } }
 if ("serviceWorker" in navigator) navigator.serviceWorker.addEventListener("message", e => { if (e.data && e.data.alive && e.ports[0]) e.ports[0].postMessage(1); if (e.data && e.data.pushed && pushGot) pushGot(); if (e.data && e.data.go) checkAccess().then(ok => ok && goTo(e.data.go)); });
 
 
@@ -1057,6 +1102,7 @@ $("#fLogin").addEventListener("submit", async e => {
 /* ---------- hub ---------- */
 // цветные иконки 48×48, рисуются на тёмной плашке .ii (источник: refs/ikonki_v_stile_foto.js)
 const IC = {
+  chk: '<rect x="9" y="7" width="30" height="36" rx="4" fill="#E9EEF2"/><rect x="17" y="3" width="14" height="8" rx="2.5" fill="#FFC400"/><path d="M14 19l3 3 5-6M14 32l3 3 5-6" fill="none" stroke="#1E8A50" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><path d="M26 20h9M26 33h9" stroke="#7A8793" stroke-width="3" stroke-linecap="round"/>',
   fontanka: '<rect x="21.6" y="9" width="4.8" height="31" fill="#4C6272"/><circle cx="24" cy="6.6" r="4.4" fill="#C3CFD8"/><circle cx="24" cy="6.6" r="3.4000000000000004" fill="#F4F7F9"/><path d="M24 6.6l2.2 -2.2" fill="none" stroke="#E5484D" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/><rect x="7" y="18.6" width="34" height="4.6" fill="#4C6272"/><rect x="19.5" y="16" width="9" height="9.8" rx="1.2" fill="#6F8797"/><rect x="18.7" y="12.3" width="10.6" height="2.4" rx="0.8" fill="#E5484D"/><rect x="18.7" y="26" width="10.6" height="2.4" rx="0.8" fill="#E5484D"/><rect x="4.6" y="16.4" width="2.6" height="9" rx="0.8" fill="#E5484D"/><rect x="40.8" y="16.4" width="2.6" height="9" rx="0.8" fill="#E5484D"/><rect x="20.2" y="29" width="7.6" height="8" rx="1" fill="#6F8797"/><circle cx="24" cy="33" r="4.7" fill="none" stroke="#E5484D" stroke-width="1.7"/><path d="M19.3 33h9.4M24 28.3v9.4" fill="none" stroke="#E5484D" stroke-width="1.36" stroke-linecap="round" stroke-linejoin="round"/><circle cx="24" cy="33" r="1.41" fill="#C3CFD8"/><circle cx="12.9" cy="20.9" r="4.3" fill="none" stroke="#E5484D" stroke-width="1.7"/><path d="M8.600000000000001 20.9h8.6M12.9 16.599999999999998v8.6" fill="none" stroke="#E5484D" stroke-width="1.36" stroke-linecap="round" stroke-linejoin="round"/><circle cx="12.9" cy="20.9" r="1.2899999999999998" fill="#C3CFD8"/><circle cx="35.1" cy="20.9" r="4.3" fill="none" stroke="#E5484D" stroke-width="1.7"/><path d="M30.8 20.9h8.6M35.1 16.599999999999998v8.6" fill="none" stroke="#E5484D" stroke-width="1.36" stroke-linecap="round" stroke-linejoin="round"/><circle cx="35.1" cy="20.9" r="1.2899999999999998" fill="#C3CFD8"/><rect x="16" y="38.6" width="16" height="3" rx="0.9" fill="#E5484D"/><rect x="18" y="41.6" width="12" height="3.4" fill="#6F8797"/>',
   gsu: '<rect x="6" y="4" width="36" height="40" rx="4" fill="#46545F"/><circle cx="24" cy="18" r="11.4" fill="#0E1316"/><circle cx="24" cy="18" r="10" fill="#F4F7F9"/><path d="M18.8 11.8a8.1 8.1 0 0 1 10.4 0" fill="none" stroke="#2FD07A" stroke-width="2.8"/><path d="M24 18.3L27.2 11.2" fill="none" stroke="#E5484D" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/><circle cx="24" cy="18" r="1.7" fill="#0E1316"/><path d="M17 22l-.8.5M31 22l.8.5" fill="none" stroke="#0E1316" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/><rect x="10" y="32.5" width="17" height="8" rx="1.4" fill="#0E1316"/><path d="M13 36.5h2.5M18 36.5h2.5M23.2 36.5h1" fill="none" stroke="#F4F7F9" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/><circle cx="34.8" cy="36.5" r="3.7" fill="#2FD07A"/>',
   bos: '<rect x="7" y="3.5" width="34" height="41" rx="3.5" fill="#C9CED2"/><rect x="10" y="6.3" width="28" height="4" rx="1" fill="#F3F0E0"/><circle cx="14.5" cy="16.3" r="3.8" fill="#F4F7F9"/><circle cx="14.5" cy="16.3" r="2.9" fill="#1FB45E"/><circle cx="14.5" cy="25.8" r="3.8" fill="#F4F7F9"/><circle cx="14.5" cy="25.8" r="2.9" fill="#6B1D1D"/><circle cx="24" cy="16.3" r="3.8" fill="#F4F7F9"/><circle cx="24" cy="16.3" r="2.9" fill="#1FB45E"/><circle cx="24" cy="25.8" r="3.8" fill="#F4F7F9"/><circle cx="24" cy="25.8" r="2.9" fill="#6B1D1D"/><circle cx="33.5" cy="16.3" r="3.8" fill="#F4F7F9"/><circle cx="33.5" cy="16.3" r="2.9" fill="#1FB45E"/><circle cx="33.5" cy="25.8" r="3.8" fill="#F4F7F9"/><circle cx="33.5" cy="25.8" r="2.9" fill="#6B1D1D"/><rect x="10.5" y="33.8" width="14" height="3" rx="1" fill="#F3F0E0"/><rect x="10.5" y="38.5" width="5" height="3.5" rx="0.8" fill="#F3F0E0"/><rect x="16.6" y="38.5" width="7.9" height="3.5" rx="0.8" fill="#22344A"/><circle cx="33" cy="37.9" r="5" fill="#B98E00"/><circle cx="33" cy="37" r="5" fill="#F5C400"/><circle cx="33" cy="37" r="3.5" fill="#E5484D"/>',
@@ -1164,7 +1210,7 @@ async function privLoad() {
   try {
     const r = await fetch("adm.enc", { cache: "no-cache" }); if (!r.ok) throw 0; const b = new Uint8Array(await r.arrayBuffer());
     const k = await crypto.subtle.importKey("raw", b64(s.ak), "AES-GCM", false, ["decrypt"]), l = JSON.parse(dec.decode(await crypto.subtle.decrypt({ name: "AES-GCM", iv: b.slice(0, 12) }, k, b.slice(12))));
-    if (SESS !== s || DATA !== D) return; D.sections.push(...l); if (hubMode === "home" && $("#hubBody")) renderHubBody();
+    if (SESS !== s || DATA !== D) return; D.sections.unshift(...l.filter(x => x.top)); D.sections.push(...l.filter(x => !x.top)); if (hubMode === "home" && $("#hubBody")) { renderHubBody(); chkCard(); } if (!s.st) askScript(s);
   } catch (e) { D.priv = 0; }
 }
 async function showHub() {
@@ -1194,6 +1240,7 @@ function renderHub() {
     </div>
     <input type="search" id="iQ" placeholder="Поиск: ОПО, наряд-допуск, УДК…" value="${esc(query)}" aria-label="Поиск по базе">
     <div id="admCard" class="ac" hidden></div>
+    <div id="chkCard" class="ac" hidden></div>
     <div id="exBox"></div>
     <div id="hubBody"></div>
     <div class="hubfoot"><button class="btn slim" id="bSet">Настройки${SESS && SESS.t && newReply() ? '<span class="dot"></span>' : ""}</button><button class="btn slim" id="bNews">Что нового${unseenCount() ? '<span class="dot"></span>' : ""}</button>${ROLE === "admin" ? `<button class="btn slim" id="bAdm">Админ</button>` : ""}</div>
@@ -1201,7 +1248,7 @@ function renderHub() {
   THEME_BIND(h);
   if ($("#bAdm")) $("#bAdm").onclick = () => { hubMode = "admin"; renderHub(); };
   $("#bSet").onclick = () => { hubMode = "set"; setPage = ""; stMsg = ""; renderHub(); window.scrollTo(0, 0); };
-  admCard(); exCards(); privLoad();
+  admCard(); chkCard(); exCards(); privLoad();
   if (SESS && SESS.t && SESS.pv && !SESS.ak) { const c = document.createElement("div"); c.className = "ac"; c.id = "admKey"; c.innerHTML = '<b>Тебе открыли новый раздел</b><span class="muted">' + (SESS.np ? "Чтобы он появился, попроси администратора выдать новый пароль." : "Чтобы он появился, один раз войди заново. Логин и пароль прежние.") + '</span><button class="btn">Войти заново</button>'; c.querySelector("button").onclick = () => wipe("Введи логин и пароль."); $("#admCard").after(c); }
   $("#bNews").onclick = () => showNews(false);
   $("#iQ").oninput = e => { query = e.target.value; $("#exBox").hidden = query.trim().length >= 2; renderHubBody(); };
@@ -1215,7 +1262,7 @@ function renderHubBody() {
   const cont = ls ? `<button class="cont" id="bCont"><span><small>ПРОДОЛЖИТЬ</small><b>${esc(ls.title)}${last.w && last.w.toLowerCase() !== ls.title.toLowerCase() ? " · " + esc(last.w) : ""}</b></span><span class="ar" aria-hidden="true">→</span></button>` : "";
   b.innerHTML = `<div style="display:flex;flex-direction:column;gap:12px">${cont}<div class="tiles">${DATA.sections.map(s => {
     const m = progress(s), live = s.html || s.id === "sprav", pc = m != null && s.total ? Math.round(m / s.total * 100) : null;
-    const inner = `<span class="band"><span class="ii"><svg viewBox="0 0 48 48" aria-hidden="true">${IC[s.ic] || ""}</svg></span>${s.only ? "3D" : isNewSec(s.id) ? "НОВОЕ" : !live ? "СКОРО" : ""}</span><span class="tb"><b>${esc(s.title)}</b><span class="d">${esc(s.sh || s.text)}</span>
+    const inner = `<span class="band"><span class="ii"><svg viewBox="0 0 48 48" aria-hidden="true">${IC[s.ic] || ""}</svg></span>${s.id === "proverka" && SESS && SESS.chk ? "НОВЫХ: " + SESS.chk : s.only ? s.tag || "3D" : isNewSec(s.id) ? "НОВОЕ" : !live ? "СКОРО" : ""}</span><span class="tb"><b>${esc(s.title)}</b><span class="d">${esc(s.sh || s.text)}</span>
       ${pc != null ? `<span class="pb"><i style="width:${pc}%"></i></span><span class="cnt"><span>${pc}%</span><span>${m}/${s.total}</span></span>` : ""}</span>`;
     return live ? `<button class="tile" style="--c:${s.c || COL[s.id] || "#7A8793"}" data-open="${s.id}" aria-label="${esc(s.title)}">${inner}</button>` : `<div class="tile soon" style="--c:#7A8793">${inner}</div>`;
   }).join("")}</div></div>`;
@@ -1541,7 +1588,7 @@ window.reportError=function(ctx){parent.REPORT(document.title,ctx);};
 })();<\/script>`;
 function openSection(id, ch, sf, go) {
   if (id === "sprav") { hubMode = "sprav"; letter = ""; return renderHub(); }
-  const s = DATA.sections.find(x => x.id === id); if (!s || !s.html) return;
+  const s = DATA.sections.find(x => x.id === id); if (!s || !s.html) return; if ($("#chkBar")) $("#chkBar").remove();
   const lv = lastChange(id); if (lv) lsSet("baza-op-" + id, lv);
   CUR = id; lsSet("baza-last", JSON.stringify({ id, ch: "", w: "" }));
   /* каждый раз новый iframe: смена srcdoc у старого добавляет записи в историю, и «← Разделы» / «Назад» уходили в iframe */
@@ -1552,7 +1599,7 @@ function openSection(id, ch, sf, go) {
   $("#frameWrap").hidden = false; $("#vHub").hidden = true; lsSet("baza-study", yek()); keepAwake(); syncSoon(8000);
   try { history[history.state && history.state.sec ? "replaceState" : "pushState"]({ sec: id }, ""); } catch (e) {}
 }
-function closeFrame() { CUR = null; $("#frameWrap").hidden = true; const o = $("#frame"), n = document.createElement("iframe"); n.id = "frame"; n.title = "Раздел"; n.setAttribute("allow", "clipboard-write"); o.replaceWith(n); $("#vHub").hidden = false; renderHub(); keepAwake(); syncSoon(1500); }
+function closeFrame() { CUR = null; if ($("#chkBar")) $("#chkBar").remove(); $("#frameWrap").hidden = true; const o = $("#frame"), n = document.createElement("iframe"); n.id = "frame"; n.title = "Раздел"; n.setAttribute("allow", "clipboard-write"); o.replaceWith(n); $("#vHub").hidden = false; renderHub(); keepAwake(); syncSoon(1500); }
 window.addEventListener("popstate", () => { window.REPORT.close(); if (!$("#frameWrap").hidden) closeFrame(); });
 window.addEventListener("message", e => {
   if (e.source !== $("#frame").contentWindow) return;
