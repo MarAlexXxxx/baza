@@ -880,7 +880,7 @@ async function admDo(x) {
   $("#vHub").querySelectorAll("[data-op]").forEach(b => b.disabled = true); $(".amsg").textContent = "Выполняю…";
   if (d.op === "reset") try {
     const p = AD.d.list.find(z => z.u === d.w), k = await (await fetch("keys.json?t=" + Date.now(), { cache: "no-store" })).json(), [iv, ct] = k.users[d.w].x.split(".");
-    const half = new Uint8Array(await crypto.subtle.decrypt({ name: "AES-GCM", iv: b64(iv) }, SESS.key, b64(ct))); o.pw = genPass(); Object.assign(o, await sealPass(o.pw, { k: to64(half), n: p.n, r: p.r, ...(p.r === "admin" && SESS.ak ? { a: SESS.ak } : {}) }));
+    const half = new Uint8Array(await crypto.subtle.decrypt({ name: "AES-GCM", iv: b64(iv) }, SESS.key, b64(ct))); o.pw = genPass(); Object.assign(o, await sealPass(o.pw, { k: to64(half), n: p.n, r: p.r, ...(k.users[d.w].p && SESS.ak ? { a: SESS.ak } : {}) }));
   } catch (e) { AD.msg = "Не получилось. Проверь интернет и попробуй ещё раз."; return drawAdm(); }
   const r = await call("adm", o); if (AD !== me || hubMode !== "admin") return;
   if (r && r.s === "ok" && d.op === "pass") AD.pw = { u: d.w, v: r.pw || "нет" };
@@ -964,7 +964,7 @@ async function unlock(login, pass) {
   try { inner = JSON.parse(dec.decode(await crypto.subtle.decrypt({ name: "AES-GCM", iv: b64(u.i) }, kek, b64(u.w)))); } catch (e) { throw new Error("bad"); }
   const sc = keys.sc ? await secondHalf(keys, uid, kraw, b64(inner.k)) : null;
   const key = await crypto.subtle.importKey("raw", sc ? sc.k : b64(inner.k), { name: "AES-GCM" }, false, ["decrypt"]);
-  return { key, name: inner.n, role: inner.r || "", ak: inner.a || "", kv: keys.kv, uid, login: login.trim().toLowerCase(), ...(sc ? { t: sc.t, d: sc.d, sc: sc.sc, vp: keys.vp } : {}) };
+  return { key, name: inner.n, role: inner.r || "", ak: inner.a || "", pv: u.p ? 1 : 0, np: u.p && !inner.a ? 1 : 0, kv: keys.kv, uid, login: login.trim().toLowerCase(), ...(sc ? { t: sc.t, d: sc.d, sc: sc.sc, vp: keys.vp } : {}) };
 }
 
 /* ---------- проверка доступа: снятый доступ или новый ключ закрывают базу и стирают копию с телефона ---------- */
@@ -988,6 +988,7 @@ async function checkAccess() {
     if (!k.users[s.uid]) { await wipe("Доступ закрыт. Обратись к тому, кто его выдал."); return false; }
     if (k.kv !== s.kv) { await wipe("Доступ обновлён. Войди ещё раз."); return false; }
     if (k.sc && !s.t) { await wipe("Доступ обновлён. Войди ещё раз."); return false; }
+    if (k.users[s.uid].p && !s.ak && !s.pv) { s.pv = 1; if (s.keep) await kvSet("sess", s); if (hubMode === "home" && $("#hubBody") && !$("#vHub").hidden) renderHub(); }   // открыли закрытый раздел
     if (k.sc && s.sc !== k.sc) { s.sc = k.sc; if (s.keep) await kvSet("sess", s); }   // скрипт переехал на новый адрес
     if (!s.sc) { s.seen = Date.now(); if (s.keep) await kvSet("sess", s); return true; }
   }
@@ -1157,9 +1158,9 @@ async function checkUpd() {
 }
 document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") { checkUpd(); if (DATA) checkAccess(); } });
 setInterval(() => { checkUpd(); if (DATA) checkAccess(); }, 10 * 60 * 1000);
-/* разделы только для администратора: отдельный файл со своим ключом, ключ лежит под паролем администратора */
+/* разделы по списку логинов: отдельный файл со своим ключом, ключ лежит под паролем человека */
 async function privLoad() {
-  const s = SESS, D = DATA; if (ROLE !== "admin" || !s || !s.ak || !D || D.priv) return; D.priv = 1;
+  const s = SESS, D = DATA; if (!s || !s.ak || !D || D.priv) return; D.priv = 1;
   try {
     const r = await fetch("adm.enc", { cache: "no-cache" }); if (!r.ok) throw 0; const b = new Uint8Array(await r.arrayBuffer());
     const k = await crypto.subtle.importKey("raw", b64(s.ak), "AES-GCM", false, ["decrypt"]), l = JSON.parse(dec.decode(await crypto.subtle.decrypt({ name: "AES-GCM", iv: b.slice(0, 12) }, k, b.slice(12))));
@@ -1201,7 +1202,7 @@ function renderHub() {
   if ($("#bAdm")) $("#bAdm").onclick = () => { hubMode = "admin"; renderHub(); };
   $("#bSet").onclick = () => { hubMode = "set"; setPage = ""; stMsg = ""; renderHub(); window.scrollTo(0, 0); };
   admCard(); exCards(); privLoad();
-  if (ROLE === "admin" && SESS && SESS.t && !SESS.ak) { const c = document.createElement("div"); c.className = "ac"; c.id = "admKey"; c.innerHTML = '<b>Есть раздел только для тебя</b><span class="muted">Чтобы он открылся, один раз войди заново. Логин и пароль прежние.</span><button class="btn">Войти заново</button>'; c.querySelector("button").onclick = () => wipe("Введи логин и пароль."); $("#admCard").after(c); }
+  if (SESS && SESS.t && SESS.pv && !SESS.ak) { const c = document.createElement("div"); c.className = "ac"; c.id = "admKey"; c.innerHTML = '<b>Тебе открыли новый раздел</b><span class="muted">' + (SESS.np ? "Чтобы он появился, попроси администратора выдать новый пароль." : "Чтобы он появился, один раз войди заново. Логин и пароль прежние.") + '</span><button class="btn">Войти заново</button>'; c.querySelector("button").onclick = () => wipe("Введи логин и пароль."); $("#admCard").after(c); }
   $("#bNews").onclick = () => showNews(false);
   $("#iQ").oninput = e => { query = e.target.value; $("#exBox").hidden = query.trim().length >= 2; renderHubBody(); };
   renderHubBody();
@@ -1214,7 +1215,7 @@ function renderHubBody() {
   const cont = ls ? `<button class="cont" id="bCont"><span><small>ПРОДОЛЖИТЬ</small><b>${esc(ls.title)}${last.w && last.w.toLowerCase() !== ls.title.toLowerCase() ? " · " + esc(last.w) : ""}</b></span><span class="ar" aria-hidden="true">→</span></button>` : "";
   b.innerHTML = `<div style="display:flex;flex-direction:column;gap:12px">${cont}<div class="tiles">${DATA.sections.map(s => {
     const m = progress(s), live = s.html || s.id === "sprav", pc = m != null && s.total ? Math.round(m / s.total * 100) : null;
-    const inner = `<span class="band"><span class="ii"><svg viewBox="0 0 48 48" aria-hidden="true">${IC[s.ic] || ""}</svg></span>${s.only ? "АДМИН" : isNewSec(s.id) ? "НОВОЕ" : !live ? "СКОРО" : ""}</span><span class="tb"><b>${esc(s.title)}</b><span class="d">${esc(s.sh || s.text)}</span>
+    const inner = `<span class="band"><span class="ii"><svg viewBox="0 0 48 48" aria-hidden="true">${IC[s.ic] || ""}</svg></span>${s.only ? "3D" : isNewSec(s.id) ? "НОВОЕ" : !live ? "СКОРО" : ""}</span><span class="tb"><b>${esc(s.title)}</b><span class="d">${esc(s.sh || s.text)}</span>
       ${pc != null ? `<span class="pb"><i style="width:${pc}%"></i></span><span class="cnt"><span>${pc}%</span><span>${m}/${s.total}</span></span>` : ""}</span>`;
     return live ? `<button class="tile" style="--c:${s.c || COL[s.id] || "#7A8793"}" data-open="${s.id}" aria-label="${esc(s.title)}">${inner}</button>` : `<div class="tile soon" style="--c:#7A8793">${inner}</div>`;
   }).join("")}</div></div>`;
