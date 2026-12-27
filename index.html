@@ -9,6 +9,7 @@
 <script>try{var t=localStorage.getItem("baza-theme");if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
 <title>На режиме</title>
 <link rel="manifest" href="manifest.webmanifest">
+<script>try{if(localStorage.getItem("baza-wide"))document.querySelector("link[rel=manifest]").href="manifest-pov.webmanifest"}catch(e){}</script>
 <link rel="icon" href="icon.svg?v=2" type="image/svg+xml">
 <link rel="apple-touch-icon" href="apple-touch-icon.png?v=2">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -1641,11 +1642,12 @@ function setTheme(t) {
 }
 window.THEME_APPLY = THEME_APPLY;
 /* экран горизонтально: раскладка в skin.css под :root[data-wide]. Пока у администратора и двух проверяющих, для всех: () => true и убрать orientation из manifest */
-let WIDE = () => ["admin", "test", "exp"].includes(ROLE), wideOn = false;
+let WIDE = () => ["admin", "test", "exp"].includes(ROLE), wideOn = null;
 function WIDE_APPLY(doc) { try { doc.documentElement.toggleAttribute("data-wide", WIDE()); } catch (e) {} }
 function wideSet() {
   WIDE_APPLY(document); const on = WIDE(); if (on === wideOn) return; wideOn = on;
-  try { const o = screen.orientation; if (on) o.lock("any").catch(() => {}); else o.unlock(); } catch (e) {} // установленное приложение в manifest закреплено вертикально
+  // поворот установленного приложения Chrome берёт только из manifest (screen.orientation.lock работает лишь в полноэкранном режиме)
+  try { on ? localStorage.setItem("baza-wide", "1") : localStorage.removeItem("baza-wide"); $("link[rel=manifest]").href = on ? "manifest-pov.webmanifest" : "manifest.webmanifest"; } catch (e) {}
 }
 window.WIDE_APPLY = WIDE_APPLY;
 window.THEME_SW = () => '<span class="thsw" role="group" aria-label="Тема оформления"><button type="button" data-th="" title="Как в телефоне">Авто</button><button type="button" data-th="light" aria-label="День">☀</button><button type="button" data-th="dark" aria-label="Ночь">☾</button></span>';
