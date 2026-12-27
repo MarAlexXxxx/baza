@@ -47,6 +47,9 @@ p { margin: 0; }
 :focus-visible { outline: 3px solid var(--steel); outline-offset: 2px; }
 label.f { display: flex; flex-direction: column; gap: 6px; font-size: 14px; color: var(--muted); }
 input[type="text"], input[type="password"], input[type="search"] { width: 100%; padding: 12px 14px; border-radius: 8px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); min-height: 48px; font-size: 16px; }
+.pwi { position: relative; display: block; } .pwi input { padding-right: 54px !important; }
+.eye { position: absolute; right: 0; top: 0; bottom: 0; width: 50px; border: 0; background: none; color: var(--muted); cursor: pointer; display: grid; place-items: center; }
+.eye svg { width: 25px; height: 25px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; } .eye[aria-pressed="true"] { color: var(--ink); } .eye[aria-pressed="true"] .sl { display: none; }
 .check { display: flex; gap: 10px; align-items: center; font-size: 14px; }
 .check input { width: 20px; height: 20px; }
 .err { color: var(--bad); font-size: 14px; min-height: 20px; }
@@ -298,7 +301,7 @@ input[type=date], input[type=time] { width: 100%; min-height: 48px; font: inheri
     <p class="ltag">Тренажёр оператора по добыче газа</p>
     <p class="small muted">Вход по логину и паролю, которые тебе выдали. Без них материалы не открываются.</p>
     <label class="f" for="iLogin">Логин<input type="text" id="iLogin" name="username" autocomplete="username" autocapitalize="none" spellcheck="false" required></label>
-    <label class="f" for="iPass">Пароль<input type="password" id="iPass" name="password" autocomplete="current-password" autocapitalize="none" required></label>
+    <label class="f" for="iPass">Пароль<span class="pwi"><input type="password" id="iPass" name="password" autocomplete="current-password" autocapitalize="none" autocorrect="off" spellcheck="false" required><button type="button" class="eye" aria-label="Показать пароль" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/><path class="sl" d="M4 4l16 16"/></svg></button></span></label>
     <label class="check" for="iRem"><input type="checkbox" id="iRem" checked> Запомнить на этом телефоне (работает без интернета)</label>
     <p class="err" id="eLogin" role="alert"></p>
     <button class="btn primary" id="bLogin" type="submit">Войти</button>
@@ -1077,8 +1080,12 @@ function showLogin(msg) {
   applyGuard(document, "");
   $("#eLogin").textContent = msg || "";
 }
+/* глазик: показать введённый пароль; после «Войти» снова точки */
+const eyeSet = (b, on) => { const i = b.parentNode.querySelector("input"); i.type = on ? "text" : "password"; b.setAttribute("aria-pressed", !!on); b.setAttribute("aria-label", on ? "Скрыть пароль" : "Показать пароль"); };
+document.addEventListener("pointerdown", e => { if (e.target.closest(".eye")) e.preventDefault(); });   // клавиатура не закрывается
+document.addEventListener("click", e => { const b = e.target.closest(".eye"); if (b) { e.preventDefault(); eyeSet(b, b.getAttribute("aria-pressed") !== "true"); } });
 $("#fLogin").addEventListener("submit", async e => {
-  e.preventDefault();
+  e.preventDefault(); eyeSet($("#fLogin .eye"), 0);
   const l = $("#iLogin").value, p = $("#iPass").value;
   if (!l.trim() || !p) { $("#eLogin").textContent = "Введи логин и пароль."; return; }
   $("#bLogin").disabled = true; $("#bLogin").textContent = "Проверяю…"; $("#eLogin").textContent = "";
@@ -1384,7 +1391,7 @@ function bindMain(h) {
   $("#sRst").onclick = async () => { if (!(await sure("Сбросить прогресс?", "Освоенные вопросы и ошибки сотрутся на всех твоих устройствах и в копии. Вернуть их будет нельзя.", "Сбросить"))) return; try { DATA.sections.forEach(s => s.key && localStorage.removeItem(s.key)); ["ot-bil-v1", "baza-last"].forEach(k => localStorage.removeItem(k)); lsSet("baza-rt", String(Date.now())); syncSoon(300); } catch (e) {} stMsg = "Прогресс сброшен."; renderSet(); window.scrollTo(0, 0); };
 }
 /* смена логина и пароля */
-const fPass = id => `<label class="f">Текущий пароль<input type="password" id="${id}" autocomplete="current-password" autocapitalize="none"></label>`;
+const fPass = id => `<label class="f">Текущий пароль<span class="pwi"><input type="password" id="${id}" autocomplete="current-password" autocapitalize="none" autocorrect="off" spellcheck="false"><button type="button" class="eye" aria-label="Показать пароль" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/><path class="sl" d="M4 4l16 16"/></svg></button></span></label>`;
 const setCred = () => `<form class="ac" id="cL"><b class="big">Сменить логин</b><label class="f">Новый логин<input type="text" id="cN" maxlength="20" autocomplete="off" autocapitalize="none" spellcheck="false"></label><span class="muted">От 3 до 20 знаков: буквы, цифры, точка, дефис.</span>${fPass("cP1")}<button class="btn primary">Сменить логин</button></form>
   <form class="ac" id="cP"><b class="big">Сменить пароль</b><span class="muted">Новый пароль создаст приложение.</span>${fPass("cP2")}<button class="btn primary">Получить новый пароль</button></form><p class="muted">Логин и пароль видит администратор. На других твоих устройствах нужно будет войти заново.</p>`;
 async function busyForm(f, fn) { const b = f.querySelector("button"), t = b.textContent; b.disabled = true; b.textContent = "Проверяю…"; $(".amsg").textContent = ""; let m = ""; try { m = await fn(); } catch (e) { m = e.say || "Нет связи. Ничего не изменилось."; } if (hubMode !== "set" || !b.isConnected) return; b.disabled = false; b.textContent = t; if (m) { $(".amsg").textContent = m; window.scrollTo(0, 0); } }
