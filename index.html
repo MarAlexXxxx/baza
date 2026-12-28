@@ -1300,6 +1300,7 @@ async function showHub() {
   renderHub(); syncSoon(2500);
   if (unseenCount() > 0 && !$("#newsOv")) setTimeout(() => showNews(true), 300);
   setTimeout(checkUpd, 1500);
+  NAV.soon();
   const g = new URLSearchParams(location.search).get("go"); if (g) { history.replaceState(null, "", location.pathname); goTo(g); }
 }
 const newReply = () => ((SESS.st || {}).msg || []).some(m => (m.rt || 0) > +(lsGet("baza-rseen") || 0));
@@ -1683,18 +1684,109 @@ function openSection(id, ch, sf, go) {
   CUR = id; lsSet("baza-last", JSON.stringify({ id, ch: "", w: "" }));
   /* каждый раз новый iframe: смена srcdoc у старого добавляет записи в историю, и «← Разделы» / «Назад» уходили в iframe */
   const old = $("#frame"); const f = document.createElement("iframe"); f.id = "frame"; f.title = "Раздел"; f.setAttribute("allow", "clipboard-write");
-  f.onload = () => { if (sf) f.contentWindow.postMessage({ baza: "open", safe: sf }, "*"); else if (go) f.contentWindow.postMessage({ baza: "open", go }, "*"); else if (ch) f.contentWindow.postMessage({ baza: "open", ch }, "*"); };
+  f.onload = () => { NAV.bind(); if (sf) f.contentWindow.postMessage({ baza: "open", safe: sf }, "*"); else if (go) f.contentWindow.postMessage({ baza: "open", go }, "*"); else if (ch) f.contentWindow.postMessage({ baza: "open", ch }, "*"); };
   f.srcdoc = s.raw ? s.html : s.html.replaceAll("/*THREE_LIB*/", () => DATA.three || "").replace(/<body([^>]*)>/i, "<body$1>" + BRIDGE);
   old.replaceWith(f);
   $("#frameWrap").hidden = false; $("#vHub").hidden = true; lsSet("baza-study", yek()); keepAwake(); syncSoon(8000);
-  try { history[history.state && history.state.sec ? "replaceState" : "pushState"]({ sec: id }, ""); } catch (e) {}
+  NAV.soon();
 }
 function closeFrame() { CUR = null; if ($("#chkBar")) $("#chkBar").remove(); $("#frameWrap").hidden = true; const o = $("#frame"), n = document.createElement("iframe"); n.id = "frame"; n.title = "Раздел"; n.setAttribute("allow", "clipboard-write"); o.replaceWith(n); $("#vHub").hidden = false; renderHub(); keepAwake(); syncSoon(1500); }
-window.addEventListener("popstate", () => { window.REPORT.close(); if (!$("#frameWrap").hidden) closeFrame(); });
+/* ---------- жест «Назад»: один шаг, а не сразу к разделам ----------
+   DEPTH() — сколько шагов до главной приложения, STEP() — сделать один шаг.
+   В истории браузера держим ровно DEPTH() записей { n }, лишние снимаем сами. Записи добавляются только после нажатия человека:
+   без нажатия Chrome пропускает их при жесте. */
+const NAV = (() => {
+  /* пока у администратора и двух проверяющих; у остальных по-прежнему: «Назад» сразу к разделам. Для всех: () => true */
+  const ON = () => ["admin", "test", "exp"].includes(ROLE);
+  const vis = e => !!e && !e.closest("[hidden]") && e.getClientRects().length > 0;
+  const fdoc = () => { try { return $("#frameWrap").hidden ? null : $("#frame").contentDocument; } catch (e) { return null; } };
+  const first = (d, sels) => { for (const s of sels) for (const e of d.querySelectorAll(s)) if (vis(e)) return e; return null; };
+  /* окна поверх раздела: [окно, кнопка закрытия] */
+  const OVER = [[".pn-modal"], [".bs-modal"], [".spi-modal"], [".wm-box"], [".me-f", ".me-fh button"], ["#bsEk", ".bs-ekh button"], ["#krX", ""], ["#zoom", "#zoomX"], [".s83-x", ""],
+    ["#cx", ""], ["#rd", "#rx"], ["#shm", "#sx"], ["#fl", "#fq"]]; // последние четыре — 3D-станция
+  const INNER = ["#gnBack", "#stBack", "#blBack", "#krBack", "#obBack", ".bk[data-x]"], DONE = "#rf,#more,#teFix,#teMore,#exAgain";
+  let subs = [], subNow = "", subTab = "", y = 0, listY = 0, fd = [], fy = [], fn = 0;
+
+  const over = d => OVER.map(([w, b]) => { for (const o of d.querySelectorAll(w)) if (vis(o)) return () => { const x = b === "" ? o : b ? o.querySelector(b) : o.querySelector("[data-x]"); if (x) x.click(); else o.remove(); }; return null; }).filter(Boolean);
+  const tab = d => { const t = d.querySelector("#tabs [aria-current=page]"); return t ? t.dataset.go : d.querySelector("#tabs") ? "?" : ""; };
+  const pressed = d => { const b = d.querySelector("#app [data-view][aria-pressed=true], #app [data-tab][aria-pressed=true]"); return b ? (b.dataset.view ? "view=\"" + b.dataset.view : "tab=\"" + b.dataset.tab) + "\"" : ""; };
+  /* номер вопроса, если в билете есть кнопка «Назад» к предыдущему */
+  const qPos = d => { const p = first(d, ["#exPrev", "#blPrev"]); if (!p || p.disabled) return 0; const t = first(d, [".qhead .eyebrow", ".bl-top span"]), m = t && t.textContent.match(/вопрос (\d+) из/i); return m ? +m[1] - 1 : 0; };
+  const from = () => { try { return $("#frame").contentWindow.BZ_FROM || []; } catch (e) { return []; } };
+  const upper = d => first(d, ["#back", "#sback"]) || [...d.querySelectorAll("#app [data-go]")].find(e => vis(e) && /^\s*←/.test(e.textContent)) || null;
+  const inSect = d => over(d).length + subs.length + qPos(d) + (first(d, ["#quit", "#exQuit", "#trQuit"]) ? 1 : 0) + (first(d, INNER) ? 1 : 0);
+  const root = d => (upper(d) ? 1 : 0) + (d.querySelector(DONE) ? 1 : 0) + (tab(d) && tab(d) !== "glavnaya" ? 1 : 0);
+  const shellOver = () => ["#rpOv", "#codeOv", "#exOv", "#newsOv"].map(s => $(s)).filter(Boolean);
+
+  function DEPTH() {
+    if (!ON()) return $("#frameWrap").hidden ? 0 : 1;
+    let n = shellOver().length + ($("#rpP") ? 1 : 0); const d = fdoc();
+    if (d) return n + 1 + ($("#chkBar") ? 1 : 0) + inSect(d) + (from().length ? (fd[from().length - 1] || 2) + 1 : root(d));
+    if ($("#vHub").hidden) return 0;
+    if (hubMode === "set") n += 1 + (setPage === "pass" ? 2 : setPage ? 1 : 0); else if (hubMode === "admin") n += 1 + (AD.u ? 1 : 0); else if (hubMode !== "home") n += 1;
+    return n;
+  }
+  function STEP() {
+    if (!ON()) { window.REPORT.close(); if (!$("#frameWrap").hidden) closeFrame(); return; }
+    const p = $("#rpP"); if (p) { const b = p.querySelector("[data-a=ok]"); return b ? b.click() : window.REPORT.close(); }
+    if ($("#rpOv")) return window.REPORT.close();
+    const c = $("#codeOv"); if (c) { const b = c.querySelector("[type=button]"); return b ? b.click() : c.remove(); }
+    const ex = $("#exOv"); if (ex) return ex._close();
+    const nw = $("#newsOv"); if (nw) return nw.querySelector("#nwX").click();
+    const d = fdoc(); if (d) return inside(d);
+    const b = hubMode === "home" ? null : first(document, ["#aBack", "#sB", "#bBack"]); if (b) b.click();
+  }
+  function inside(d) {
+    const w = d.defaultView, o = over(d)[0]; if (o) return o();
+    if (subs.length) { const s = subs.pop(), b = d.querySelector(`#app [data-${s}]`); if (b) { b.click(); subNow = pressed(d); return; } }
+    if (qPos(d)) return first(d, ["#exPrev", "#blPrev"]).click();
+    const q = first(d, ["#quit", "#exQuit", "#trQuit"]) || first(d, INNER); if (q) return q.click();
+    const f = from(); if (f.length) { const g = f.pop(); g.f(); fn = f.length; return w.scrollTo(0, fy[f.length] || 0); }
+    const u = upper(d); if (u) { u.click(); return w.scrollTo(0, listY); }
+    if (d.querySelector(DONE)) return d.querySelector("#tabs [aria-current=page]").click();
+    if (tab(d) && tab(d) !== "glavnaya") return d.querySelector("#tabs [data-go=glavnaya]").click();
+    const k = $("#chkBar .ok"); if (k) return k.click();
+    closeFrame();
+  }
+
+  /* что изменилось после нажатия: вкладка внутри тренажёра, переход в главу */
+  function look() {
+    const d = fdoc(); if (!d || !d.body) { subs = []; subNow = subTab = ""; fn = 0; return; }
+    const t = tab(d), p = pressed(d);
+    if (t !== subTab) { subs = []; subTab = t; subNow = p; }
+    else if (p && p !== subNow) { const i = subs.indexOf(p); if (i >= 0) subs.length = i; else if (subNow) subs.push(subNow); subNow = p; }
+    else if (!p) { subs = []; subNow = ""; }
+    const n = from().length;
+    if (n > fn) { fd[n - 1] = Math.max(1, hd - 1 - ($("#chkBar") ? 1 : 0)); fy[n - 1] = y; } else if (upper(d) && !look.up) listY = y;
+    fn = n; look.up = !!upper(d);
+  }
+
+  let hd = (history.state && history.state.n) || 0, busy = 0;
+  function sync() {
+    if (busy) return; let w; try { look(); w = DEPTH(); } catch (e) { return; }
+    try {
+      while (w > hd) history.pushState({ n: ++hd }, "");
+      if (w < hd) { const id = busy = Math.random(); history.go(w - hd); hd = w; setTimeout(() => { if (busy === id) { busy = 0; sync(); } }, 700); }
+    } catch (e) {}
+  }
+  addEventListener("popstate", e => {
+    const n = (e.state && e.state.n) || 0;
+    if (busy) { busy = 0; hd = n; return sync(); }
+    let k = Math.min(hd - n, 20); hd = n;
+    try { while (k-- > 0) { STEP(); look(); } } catch (x) { if (fdoc()) closeFrame(); }
+    sync();
+  });
+  const soon = () => { setTimeout(sync, 0); setTimeout(sync, 350); };
+  addEventListener("click", soon); addEventListener("submit", soon);
+  function bind() { const d = fdoc(); if (!d) return; subs = []; subNow = subTab = ""; fn = 0; look.up = false; d.addEventListener("click", () => { y = d.defaultView.scrollY; soon(); }, true); soon(); }
+  return { sync, soon, bind, DEPTH };
+})();
+
+
 window.addEventListener("message", e => {
   if (e.source !== $("#frame").contentWindow) return;
   if ((e.data || {}).baza === "sec") return openSection(String(e.data.id), "", "", String(e.data.go || ""));
-  if ((e.data || {}).baza === "home") { const had = history.state && history.state.sec; closeFrame(); if (had) { try { history.back(); } catch (x) {} } }
+  if ((e.data || {}).baza === "home") { closeFrame(); NAV.soon(); }
 });
 
 boot();
