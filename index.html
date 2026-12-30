@@ -1504,7 +1504,7 @@ const daysTo = d => Math.round((Date.parse(d) - Date.parse(today())) / 864e5);
 const plr = (n, a, b, c) => n % 10 === 1 && n % 100 !== 11 ? a : n % 10 > 1 && n % 10 < 5 && !(n % 100 > 11 && n % 100 < 15) ? b : c;
 const MES = "января февраля марта апреля мая июня июля августа сентября октября ноября декабря".split(" ");
 const dRu = d => +d.slice(8) + " " + MES[+d.slice(5, 7) - 1];
-const EXAMS = [["gnvp", "ГНВП"], ["sosudy", "Сосуды под давлением"], ["strop", "Стропальщики"], ["ot", "Охрана труда"], ["pmla", "ПМЛА"]];
+const EXAMS = [["gnvp", "ГНВП"], ["sosudy", "ОРПИД"], ["strop", "Стропальщики"], ["ot", "Охрана труда"], ["pmla", "ПМЛА"]];
 const exams = () => JL("baza-ex", []).filter(e => e && /^\d{4}-\d\d-\d\d$/.test(e.d) && daysTo(e.d) >= 0).sort((a, b) => a.d < b.d ? -1 : 1);
 const rem = () => ({ on: 1, day: 0, t: "20:00", ...JL("baza-rem", {}) });
 function exLeft(id) { const s = DATA.sections.find(x => x.id === id && x.html); return s && s.total ? Math.max(0, s.total - (progress(s) || 0)) : 0; }
