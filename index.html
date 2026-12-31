@@ -1289,7 +1289,7 @@ async function privLoad() {
   try {
     const r = await fetch("adm.enc", { cache: "no-cache" }); if (!r.ok) throw 0; const b = new Uint8Array(await r.arrayBuffer());
     const k = await crypto.subtle.importKey("raw", b64(s.ak), "AES-GCM", false, ["decrypt"]), l = JSON.parse(dec.decode(await crypto.subtle.decrypt({ name: "AES-GCM", iv: b.slice(0, 12) }, k, b.slice(12)))).filter(x => ROLE || x.id !== "proverka");   // «Проверка» и новое раньше всех — только ролям
-    if (SESS !== s || DATA !== D) return; if (ROLE) for (const x of l) for (const i in x.over || {}) { const t = D.sections.find(z => z.id === i) || l.find(z => z.id === i); if (t) t.html = x.over[i]; } D.sections.unshift(...l.filter(x => x.top)); D.sections.push(...l.filter(x => !x.top)); if (hubMode === "home" && $("#hubBody")) { renderHubBody(); chkCard(); } if (!s.st) askScript(s);
+    if (SESS !== s || DATA !== D) return; if (ROLE) for (const x of l) for (const i in x.over || {}) { const t = D.sections.find(z => z.id === i) || l.find(z => z.id === i); if (t) t.html = x.over[i]; } if (ROLE) for (const x of l) for (const i in x.patch || {}) { const t = D.sections.find(z => z.id === i), q = x.patch[i]; if (t && t.html.length === q.n) { const h = t.html.split("\n"); for (const [k, n, m] of q.d.slice().reverse()) h.splice(k, n, ...m); t.html = h.join("\n"); } } D.sections.unshift(...l.filter(x => x.top)); D.sections.push(...l.filter(x => !x.top)); if (hubMode === "home" && $("#hubBody")) { renderHubBody(); chkCard(); } if (!s.st) askScript(s);
   } catch (e) { D.priv = 0; }
 }
 async function showHub() {
